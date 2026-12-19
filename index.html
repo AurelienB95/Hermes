@@ -242,6 +242,69 @@
             </select>
           </div>
         </div>
+
+        <!-- Export / Lecture du dépôt pour partager le code -->
+        <div class="mt-3 pt-3 border-t border-gh-border/70 flex flex-wrap items-center gap-2">
+          <button
+            id="btnExportRepo"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-xl transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Lire &amp; Exporter le repo</span>
+          </button>
+          <span class="text-[11px] text-gh-muted">Copie les fichiers texte du dépôt pour les coller dans Gemini.</span>
+        </div>
+
+        <!-- Panneau de résultat d'export -->
+        <div id="exportBox" class="hidden mt-3 bg-gh-bg border border-indigo-500/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-indigo-400">Export du dépôt</span>
+              <span id="exportStats" class="text-[10px] bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded-full font-mono"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btnExportFormatMd"
+                type="button"
+                class="px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition"
+              >
+                Markdown
+              </button>
+              <button
+                id="btnExportFormatJson"
+                type="button"
+                class="px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition"
+              >
+                JSON
+              </button>
+              <button
+                id="btnCopyExport"
+                type="button"
+                class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95"
+              >
+                Copier
+              </button>
+              <button
+                id="btnCloseExport"
+                type="button"
+                class="text-xs text-gh-muted hover:text-white px-1.5 py-0.5 rounded-lg"
+                aria-label="Fermer l'export"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="exportOutput"
+            readonly
+            rows="7"
+            spellcheck="false"
+            class="w-full bg-gh-canvas border border-gh-border rounded-lg p-2.5 text-[11px] font-mono text-gh-text focus:outline-none custom-scroll resize-y"
+          ></textarea>
+        </div>
       </section>
 
       <!-- 2. SECTION : CODE / JSON & COMMIT -->
@@ -455,7 +518,9 @@
         branches: [],
         mode: 'json', // 'json' | 'single'
         view: 'commit', // 'commit' | 'settings'
-        isBusy: false
+        isBusy: false,
+        exportedFiles: [],
+        exportFormat: 'md' // 'md' | 'json'
       };
 
       // ============================================================
@@ -489,6 +554,15 @@
         repoCount: document.getElementById('repoCount'),
         repoSelect: document.getElementById('repoSelect'),
         branchSelect: document.getElementById('branchSelect'),
+
+        btnExportRepo: document.getElementById('btnExportRepo'),
+        exportBox: document.getElementById('exportBox'),
+        exportStats: document.getElementById('exportStats'),
+        btnExportFormatMd: document.getElementById('btnExportFormatMd'),
+        btnExportFormatJson: document.getElementById('btnExportFormatJson'),
+        btnCopyExport: document.getElementById('btnCopyExport'),
+        btnCloseExport: document.getElementById('btnCloseExport'),
+        exportOutput: document.getElementById('exportOutput'),
 
         tabJson: document.getElementById('tabJson'),
         tabSingle: document.getElementById('tabSingle'),
@@ -541,6 +615,15 @@
           binary += String.fromCharCode(bytes[i]);
         }
         return btoa(binary);
+      }
+
+      function fromBase64Utf8(b64) {
+        const binary = atob((b64 || '').replace(/\s/g, ''));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
       }
 
       function escapeHtml(text) {
@@ -766,6 +849,102 @@
       }
 
       // ============================================================
+      // 2b. LECTURE & EXPORT DU DÉPÔT (pour partager à Gemini)
+      // ============================================================
+      const IGNORED_PATH_REGEX = /(^|\/)(node_modules|\.git|dist|build|\.next|coverage)(\/|$)|package-lock\.json$|yarn\.lock$|pnpm-lock\.yaml$|\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|mp3|mp4|mov|svg)$/i;
+      const MAX_EXPORT_FILE_BYTES = 200 * 1024; // 200 Ko par fichier
+      const MAX_EXPORT_FILES = 35;
+
+      function formatExportOutput() {
+        const repo = el.repoSelect.value || 'repo';
+        const branch = el.branchSelect.value || 'main';
+        const files = state.exportedFiles;
+
+        if (state.exportFormat === 'json') {
+          return JSON.stringify({ repo, branch, files }, null, 2);
+        }
+
+        const header = `# Dépôt : ${repo} (branche : ${branch})\n# Fichiers exportés : ${files.length}\n`;
+        const blocks = files.map(f => {
+          const ext = (f.path.split('.').pop() || '').toLowerCase();
+          return `\n## ${f.path}\n\`\`\`${ext}\n${f.content}\n\`\`\``;
+        });
+        return header + blocks.join('\n');
+      }
+
+      function setExportFormat(format) {
+        state.exportFormat = format;
+        const isMd = format === 'md';
+        el.btnExportFormatMd.className = isMd
+          ? 'px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition'
+          : 'px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition';
+        el.btnExportFormatJson.className = !isMd
+          ? 'px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition'
+          : 'px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition';
+        if (state.exportedFiles.length > 0) {
+          el.exportOutput.value = formatExportOutput();
+        }
+      }
+
+      async function exportRepository() {
+        if (!state.token || !state.user) {
+          showToast('Connectez-vous d’abord à GitHub.', 'error');
+          return;
+        }
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        if (!repo || !branch) {
+          showToast('Sélectionnez un dépôt et une branche.', 'error');
+          return;
+        }
+
+        el.btnExportRepo.disabled = true;
+        const label = el.btnExportRepo.querySelector('span');
+        label.textContent = 'Lecture...';
+
+        try {
+          const treeData = await ghFetch(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+          const candidates = (treeData.tree || [])
+            .filter(item => item.type === 'blob')
+            .filter(item => !IGNORED_PATH_REGEX.test(item.path))
+            .filter(item => (item.size || 0) <= MAX_EXPORT_FILE_BYTES)
+            .slice(0, MAX_EXPORT_FILES);
+
+          if (!candidates.length) {
+            showToast('Aucun fichier texte exportable trouvé.', 'info');
+            return;
+          }
+
+          const exported = [];
+          for (let i = 0; i < candidates.length; i++) {
+            const item = candidates[i];
+            label.textContent = `Lecture ${i + 1}/${candidates.length}...`;
+            const blob = await ghFetch(`/repos/${repo}/git/blobs/${item.sha}`);
+            exported.push({
+              path: item.path,
+              content: fromBase64Utf8(blob.content)
+            });
+          }
+
+          state.exportedFiles = exported;
+          const output = formatExportOutput();
+          el.exportOutput.value = output;
+          const totalKb = (new Blob([output]).size / 1024).toFixed(1);
+          el.exportStats.textContent = `${exported.length} fich. • ${totalKb} Ko`;
+          el.exportBox.classList.remove('hidden');
+
+          addLog(`Export prêt (${repo}:${branch})`, `${exported.length} fichiers lus (${totalKb} Ko).`, 'success');
+          showToast(`${exported.length} fichier(s) exporté(s) !`, 'success');
+        } catch (err) {
+          addLog('Échec de l’export', err.message, 'error');
+          showToast(`Erreur export : ${err.message}`, 'error');
+        } finally {
+          el.btnExportRepo.disabled = false;
+          label.textContent = 'Lire & Exporter le repo';
+        }
+      }
+
+      // ============================================================
       // 3. ANALYSE PAYLOAD & PRÉVISUALISATION
       // ============================================================
       function parsePayload() {
@@ -985,6 +1164,25 @@
       el.branchSelect.addEventListener('change', () => {
         if (el.branchSelect.value) {
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
+        }
+      });
+
+      el.btnExportRepo.addEventListener('click', exportRepository);
+      el.btnExportFormatMd.addEventListener('click', () => setExportFormat('md'));
+      el.btnExportFormatJson.addEventListener('click', () => setExportFormat('json'));
+      el.btnCloseExport.addEventListener('click', () => el.exportBox.classList.add('hidden'));
+      el.btnCopyExport.addEventListener('click', () => {
+        try {
+          el.exportOutput.select();
+          el.exportOutput.setSelectionRange(0, el.exportOutput.value.length);
+          const ok = document.execCommand('copy');
+          if (ok) {
+            showToast('Code copié ! Tu peux le coller dans Gemini.', 'success');
+          } else {
+            showToast('Appui long sur la zone pour copier.', 'info');
+          }
+        } catch {
+          showToast('Appui long sur la zone pour copier.', 'info');
         }
       });
 
