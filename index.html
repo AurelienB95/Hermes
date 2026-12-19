@@ -1,9 +1,1250 @@
-{
-  "message": "chore: test commit depuis Hermès",
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hermès — Commit direct vers GitHub</title>
+
+  <!-- Balises PWA & Mobile -->
+  <meta name="theme-color" content="#0d1117" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Hermès" />
+  <meta name="description" content="Hermès : PWA légère pour commiter directement du code sur GitHub depuis un mobile." />
+
+  <!-- Favicon SVG (Sandale spartiate ailée / Talaria d'Hermès) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23161b22'/%3E%3Crect x='2' y='2' width='60' height='60' rx='14' fill='none' stroke='%236366f1' stroke-opacity='0.45' stroke-width='2'/%3E%3Cpath d='M12 45c2 2.5 5 3.5 9 3.5h25c4.5 0 7.5-1.5 7.5-3.5 0-1.5-2-2.5-5-2.5H20c-4 0-6.5.8-8 2.5z' fill='%23e6edf3' opacity='0.14'/%3E%3Cpath d='M12 45c2 2.5 5 3.5 9 3.5h25c4.5 0 7.5-1.5 7.5-3.5 0-1.5-2-2.5-5-2.5H20c-4 0-6.5.8-8 2.5z' fill='none' stroke='%23e6edf3' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M22 42.5v-11m10 11v-14m10 14c-1.5-4.5-6.5-7-10-7m-10 3l10-3m-10-3l10 3m-10-6h10' fill='none' stroke='%23e6edf3' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M32 30c6-7 15-11 22-11-3.5 3.5-8 6.5-13 8 4 0 8 .5 11.5 2-4 2-8.5 3-13.5 2.5 3 1.5 6 3 8.5 4.5-5 .5-10-.5-15.5-2' fill='none' stroke='%23818cf8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <!-- Manifest PWA (data URI JSON) -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Herm%C3%A8s%22%2C%22short_name%22%3A%22Herm%C3%A8s%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22theme_color%22%3A%22%230d1117%22%2C%22background_color%22%3A%22%230d1117%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%2520xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%2520viewBox%3D%270%25200%252064%252064%27%253E%253Crect%2520width%3D%2764%27%2520height%3D%2764%27%2520rx%3D%2716%27%2520fill%3D%27%2523161b22%27%2F%253E%253Crect%2520x%3D%272%27%2520y%3D%272%27%2520width%3D%2760%27%2520height%3D%2760%27%2520rx%3D%2714%27%2520fill%3D%27none%27%2520stroke%3D%27%25236366f1%27%2520stroke-opacity%3D%270.45%27%2520stroke-width%3D%272%27%2F%253E%253Cpath%2520d%3D%27M12%252045c2%25202.5%25205%25203.5%25209%25203.5h25c4.5%25200%25207.5-1.5%25207.5-3.5%25200-1.5-2-2.5-5-2.5H20c-4%25200-6.5.8-8%25202.5z%27%2520fill%3D%27none%27%2520stroke%3D%27%2523e6edf3%27%2520stroke-width%3D%272.6%27%2520stroke-linecap%3D%27round%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Cpath%2520d%3D%27M22%252042.5v-11m10%252011v-14m10%252014c-1.5-4.5-6.5-7-10-7m-10%25203l10-3m-10-3l10%25203m-10-6h10%27%2520fill%3D%27none%27%2520stroke%3D%27%2523e6edf3%27%2520stroke-width%3D%272.2%27%2520stroke-linecap%3D%27round%27%2520stroke-linejoin%3D%27round%27%2F%253E%253Cpath%2520d%3D%27M32%252030c6-7%252015-11%252022-11-3.5%25203.5-8%25206.5-13%25208%25204%25200%25208%2520.5%252011.5%25202-4%25202-8.5%25203-13.5%25202.5%25203%25201.5%25206%25203%25208.5%25204.5-5%2520.5-10-.5-15.5-2%27%2520fill%3D%27none%27%2520stroke%3D%27%2523818cf8%27%2520stroke-width%3D%272.4%27%2520stroke-linecap%3D%27round%27%2520stroke-linejoin%3D%27round%27%2F%253E%253C%2Fsvg%253E%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%20maskable%22%7D%5D%7D" />
+
+  <!-- Police Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            gh: {
+              bg: '#0d1117',
+              canvas: '#161b22',
+              subtle: '#21262d',
+              border: '#30363d',
+              text: '#e6edf3',
+              muted: '#8b949e',
+              blue: '#2f81f7',
+              green: '#238636',
+              greenHover: '#2ea043',
+              red: '#f85149',
+              orange: '#d29922'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Style minimaliste pour les scrollbars et confort tactile */
+    body {
+      background-color: #0d1117;
+      color: #e6edf3;
+      -webkit-tap-highlight-color: transparent;
+    }
+    textarea::-webkit-scrollbar,
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    textarea::-webkit-scrollbar-thumb,
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #30363d;
+      border-radius: 9999px;
+    }
+    /* Animation douce pour les notifications toast */
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Header fixe -->
+  <header class="sticky top-0 z-30 bg-gh-bg/90 backdrop-blur-md border-b border-gh-border px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gh-canvas border border-indigo-500/40 flex items-center justify-center shadow-sm">
+          <!-- Icône Sandale spartiate ailée (Talaria d'Hermès) SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M12 45c2 2.5 5 3.5 9 3.5h25c4.5 0 7.5-1.5 7.5-3.5 0-1.5-2-2.5-5-2.5H20c-4 0-6.5.8-8 2.5z" fill="#e6edf3" fill-opacity="0.12" stroke="#e6edf3" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M22 42.5v-11m10 11v-14m10 14c-1.5-4.5-6.5-7-10-7m-10 3l10-3m-10-3l10 3m-10-6h10" stroke="#e6edf3" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M32 30c6-7 15-11 22-11-3.5 3.5-8 6.5-13 8 4 0 8 .5 11.5 2-4 2-8.5 3-13.5 2.5 3 1.5 6 3 8.5 4.5-5 .5-10-.5-15.5-2" stroke="#818cf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-bold leading-tight tracking-tight text-white">Hermès</h1>
+          <p class="text-[11px] text-gh-muted leading-none mt-0.5">Commit atomique mobile → GitHub</p>
+        </div>
+      </div>
+
+      <!-- Badge statut connexion -->
+      <div id="headerUserBadge" class="hidden items-center gap-2 bg-gh-canvas border border-gh-border rounded-full pl-1.5 pr-3 py-1">
+        <img id="headerAvatar" src="" alt="Avatar" class="w-6 h-6 rounded-full object-cover border border-gh-border" />
+        <span id="headerUsername" class="text-xs font-medium text-gh-text truncate max-w-[110px]"></span>
+      </div>
+      <div id="headerOfflineBadge" class="flex items-center gap-1.5 bg-gh-canvas border border-gh-border rounded-full px-2.5 py-1">
+        <span class="w-2 h-2 rounded-full bg-gh-muted"></span>
+        <span class="text-xs text-gh-muted">Déconnecté</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenu principal -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 space-y-5 pb-24">
+
+    <!-- VUE API (uniquement la connexion API) -->
+    <div id="viewSettings" class="hidden space-y-5">
+      <section id="authSection" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-gh-subtle border border-gh-border text-[11px] flex items-center justify-center text-indigo-400 font-bold">API</span>
+            Lien API GitHub
+          </h2>
+          <button id="btnDisconnect" type="button" class="hidden text-xs font-medium text-gh-red hover:underline px-2 py-1 rounded-lg hover:bg-gh-red/10 transition">
+            Déconnecter
+          </button>
+        </div>
+
+        <!-- Formulaire Token -->
+        <div id="authForm" class="space-y-3">
+          <div>
+            <label for="tokenInput" class="block text-xs font-medium text-gh-muted mb-1.5">
+              Personal Access Token (PAT)
+            </label>
+            <div class="relative flex items-center">
+              <input
+                id="tokenInput"
+                type="password"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="ghp_... ou github_pat_..."
+                class="w-full bg-gh-bg border border-gh-border rounded-xl px-3.5 py-2.5 pr-11 text-sm font-mono text-gh-text placeholder:text-gh-muted/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 focus:border-indigo-400 transition"
+              />
+              <button
+                id="btnToggleToken"
+                type="button"
+                aria-label="Afficher ou masquer le token"
+                class="absolute right-2.5 p-1.5 text-gh-muted hover:text-white rounded-lg transition"
+              >
+                <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <label class="flex items-start gap-2.5 cursor-pointer select-none">
+            <input id="rememberToken" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded border-gh-border bg-gh-bg text-indigo-500 focus:ring-indigo-500/50" />
+            <span class="text-xs text-gh-muted leading-snug">
+              Sauvegarder localement sur cet appareil (<code class="text-[11px] bg-gh-subtle px-1 py-0.5 rounded">localStorage</code>).
+              <strong class="text-gh-orange/90 font-medium">Sécurité :</strong> votre token reste 100 % dans ce navigateur et n'est envoyé qu'à <code class="text-[11px]">api.github.com</code>.
+            </span>
+          </label>
+
+          <button
+            id="btnConnect"
+            type="button"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white text-sm font-semibold px-5 py-2.5 rounded-xl transition shadow-sm"
+          >
+            <span>Enregistrer &amp; Connecter</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Résumé utilisateur connecté -->
+        <div id="authConnectedBox" class="hidden items-center justify-between gap-3 bg-gh-bg border border-gh-green/40 rounded-xl p-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img id="connectedAvatar" src="" alt="Avatar GitHub" class="w-10 h-10 rounded-full border border-gh-border" />
+            <div class="min-w-0">
+              <p id="connectedName" class="text-sm font-semibold text-white truncate"></p>
+              <p id="connectedLogin" class="text-xs text-gh-muted truncate"></p>
+            </div>
+          </div>
+          <span class="shrink-0 inline-flex items-center gap-1.5 text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded-full">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Connecté
+          </span>
+        </div>
+      </section>
+    </div>
+
+    <!-- VUE COMMIT -->
+    <div id="viewCommit" class="space-y-5">
+      <!-- 1. SECTION : SÉLECTION DU DÉPÔT & DE LA BRANCHE -->
+      <section id="repoSection" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg opacity-60 pointer-events-none transition-opacity">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-gh-subtle border border-gh-border text-[11px] flex items-center justify-center text-indigo-400 font-bold">1</span>
+            Dépôt &amp; Branche
+          </h2>
+          <button id="btnRefreshRepos" type="button" class="text-xs text-gh-muted hover:text-white inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-gh-subtle transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Actualiser
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Sélecteur de dépôt -->
+          <div class="sm:col-span-2 space-y-1.5">
+            <label for="repoFilter" class="block text-xs font-medium text-gh-muted">Dépôt (<span id="repoCount">0</span>)</label>
+            <input
+              id="repoFilter"
+              type="search"
+              placeholder="Filtrer un dépôt..."
+              class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs text-gh-text placeholder:text-gh-muted/60 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 mb-1.5"
+            />
+            <select
+              id="repoSelect"
+              class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2.5 text-sm text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            >
+              <option value="">— Sélectionnez un dépôt —</option>
+            </select>
+          </div>
+
+          <!-- Sélecteur de branche -->
+          <div class="space-y-1.5 flex flex-col justify-end">
+            <label for="branchSelect" class="block text-xs font-medium text-gh-muted">Branche cible</label>
+            <select
+              id="branchSelect"
+              class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2.5 text-sm font-mono text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            >
+              <option value="">— Branche —</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Export / Lecture du dépôt pour partager le code -->
+        <div class="mt-3 pt-3 border-t border-gh-border/70 flex flex-wrap items-center gap-2">
+          <button
+            id="btnExportRepo"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-xl transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Lire &amp; Exporter le repo</span>
+          </button>
+          <span class="text-[11px] text-gh-muted">Copie les fichiers texte du dépôt pour les coller dans Gemini.</span>
+        </div>
+
+        <!-- Panneau de résultat d'export -->
+        <div id="exportBox" class="hidden mt-3 bg-gh-bg border border-indigo-500/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-indigo-400">Export du dépôt</span>
+              <span id="exportStats" class="text-[10px] bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded-full font-mono"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btnExportFormatMd"
+                type="button"
+                class="px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition"
+              >
+                Markdown
+              </button>
+              <button
+                id="btnExportFormatJson"
+                type="button"
+                class="px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition"
+              >
+                JSON
+              </button>
+              <button
+                id="btnCopyExport"
+                type="button"
+                class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95"
+              >
+                Copier
+              </button>
+              <button
+                id="btnCloseExport"
+                type="button"
+                class="text-xs text-gh-muted hover:text-white px-1.5 py-0.5 rounded-lg"
+                aria-label="Fermer l'export"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="exportOutput"
+            readonly
+            rows="7"
+            spellcheck="false"
+            class="w-full bg-gh-canvas border border-gh-border rounded-lg p-2.5 text-[11px] font-mono text-gh-text focus:outline-none custom-scroll resize-y"
+          ></textarea>
+        </div>
+      </section>
+
+      <!-- 2. SECTION : CODE / JSON & COMMIT -->
+      <section id="editorSection" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-white flex items-center gap-2">
+            <span class="w-5 h-5 rounded-md bg-gh-subtle border border-gh-border text-[11px] flex items-center justify-center text-indigo-400 font-bold">2</span>
+            Payload &amp; Commit
+          </h2>
+
+          <!-- Onglets de mode -->
+          <div class="inline-flex bg-gh-bg border border-gh-border rounded-xl p-1">
+            <button
+              id="tabJson"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg bg-gh-subtle text-white transition"
+            >
+              JSON Multi-fichiers
+            </button>
+            <button
+              id="tabSingle"
+              type="button"
+              class="px-3 py-1.5 text-xs font-medium rounded-lg text-gh-muted hover:text-white transition"
+            >
+              Fichier unique
+            </button>
+          </div>
+        </div>
+
+        <!-- MODE JSON MULTI-FICHIERS -->
+        <div id="modeJson" class="space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnPasteJson"
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-medium bg-gh-subtle hover:bg-gh-border text-gh-text border border-gh-border px-3 py-2 rounded-xl transition active:scale-95"
+            >
+              <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+              Coller depuis le presse-papiers
+            </button>
+            <button
+              id="btnLoadExample"
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs font-medium bg-gh-bg hover:bg-gh-subtle text-gh-muted hover:text-white border border-gh-border px-3 py-2 rounded-xl transition"
+            >
+              Charger un exemple
+            </button>
+            <button
+              id="btnClearJson"
+              type="button"
+              class="ml-auto text-xs text-gh-muted hover:text-gh-red px-2 py-1.5 rounded-lg transition"
+            >
+              Effacer
+            </button>
+          </div>
+
+          <textarea
+            id="jsonTextarea"
+            rows="11"
+            spellcheck="false"
+            placeholder='{
+  "message": "feat: mise à jour PWA",
   "files": [
     {
-      "path": "notes/test-hermes.md",
-      "content": "# Test Hermès\n\nCommit effectué avec succès depuis mobile !\n"
+      "path": "index.html",
+      "content": "<!DOCTYPE html>..."
     }
   ]
-}
+}'
+            class="w-full bg-gh-bg border border-gh-border rounded-xl p-3.5 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 leading-relaxed resize-y"
+          ></textarea>
+
+          <p class="text-[11px] text-gh-muted leading-snug">
+            Astuce : demandez à Gemini de sortir un JSON au format <code class="bg-gh-bg border border-gh-border px-1 rounded">{"message": "...", "files": [{"path": "...", "content": "..."}]}</code> puis copiez-collez ici.
+          </p>
+        </div>
+
+        <!-- MODE FICHIER UNIQUE -->
+        <div id="modeSingle" class="hidden space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="singlePath" class="block text-xs font-medium text-gh-muted mb-1">Chemin du fichier</label>
+              <input
+                id="singlePath"
+                type="text"
+                placeholder="ex: src/app.js ou index.html"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2.5 text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+            </div>
+            <div>
+              <label for="singleMessage" class="block text-xs font-medium text-gh-muted mb-1">Message du commit</label>
+              <input
+                id="singleMessage"
+                type="text"
+                placeholder="ex: fix: correction responsive"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2.5 text-sm text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+            </div>
+          </div>
+          <div>
+            <label for="singleContent" class="block text-xs font-medium text-gh-muted mb-1">Contenu du fichier</label>
+            <textarea
+              id="singleContent"
+              rows="10"
+              spellcheck="false"
+              placeholder="Collez le code brut du fichier ici..."
+              class="w-full bg-gh-bg border border-gh-border rounded-xl p-3.5 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 leading-relaxed resize-y"
+            ></textarea>
+          </div>
+        </div>
+
+        <!-- Prévisualisation du commit -->
+        <div id="previewBox" class="hidden bg-gh-bg border border-indigo-500/40 rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-indigo-400 uppercase tracking-wide">Prévisualisation du commit</span>
+            <span id="previewCount" class="text-[11px] bg-indigo-500/15 text-indigo-300 px-2 py-0.5 rounded-full font-medium"></span>
+          </div>
+          <div class="text-xs text-gh-text bg-gh-canvas border border-gh-border rounded-lg px-3 py-2">
+            <span class="text-gh-muted">Message :</span> <strong id="previewMessage" class="font-medium text-white"></strong>
+          </div>
+          <ul id="previewFiles" class="space-y-1.5 max-h-40 overflow-y-auto custom-scroll pr-1"></ul>
+        </div>
+
+        <!-- Boutons d'action -->
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+          <button
+            id="btnPreview"
+            type="button"
+            class="sm:w-auto inline-flex items-center justify-center gap-2 bg-gh-subtle hover:bg-gh-border text-white border border-gh-border text-sm font-medium px-4 py-3 rounded-xl transition active:scale-[0.99]"
+          >
+            <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+            Prévisualiser
+          </button>
+
+          <button
+            id="btnCommit"
+            type="button"
+            class="flex-1 inline-flex items-center justify-center gap-2 bg-gh-green hover:bg-gh-greenHover text-white text-sm font-semibold px-5 py-3 rounded-xl transition shadow-md active:scale-[0.99]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+            <span>Commit &amp; Push sur GitHub</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. SECTION : JOURNAL / HISTORIQUE -->
+      <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white">Journal d'activité</h2>
+          <button id="btnClearLogs" type="button" class="text-xs text-gh-muted hover:text-white px-2 py-1 rounded-lg transition">
+            Vider
+          </button>
+        </div>
+        <div id="logContainer" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1">
+          <p class="text-xs text-gh-muted italic">Prêt. Configurez votre lien API dans l'onglet API en bas pour commencer.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Navigation en bas de page (Commit / API) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-gh-canvas/95 backdrop-blur-md border-t border-gh-border">
+    <div class="max-w-3xl mx-auto flex">
+      <button
+        id="navCommit"
+        type="button"
+        class="flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span>Commit</span>
+      </button>
+      <button
+        id="navSettings"
+        type="button"
+        class="flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+        </svg>
+        <span>API</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast de notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] w-max"></div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // ÉTAT GLOBAL & CONSTANTES
+      // ============================================================
+      const STORAGE_KEY_TOKEN = 'hermes_github_pat';
+      const STORAGE_KEY_LAST_REPO = 'hermes_last_repo';
+      const STORAGE_KEY_LAST_BRANCH = 'hermes_last_branch';
+      const GITHUB_API = 'https://api.github.com';
+
+      const state = {
+        token: '',
+        user: null,
+        repos: [],
+        branches: [],
+        mode: 'json', // 'json' | 'single'
+        view: 'commit', // 'commit' | 'settings'
+        isBusy: false,
+        exportedFiles: [],
+        exportFormat: 'md' // 'md' | 'json'
+      };
+
+      // ============================================================
+      // RÉFÉRENCES DOM
+      // ============================================================
+      const el = {
+        navCommit: document.getElementById('navCommit'),
+        navSettings: document.getElementById('navSettings'),
+        viewCommit: document.getElementById('viewCommit'),
+        viewSettings: document.getElementById('viewSettings'),
+
+        headerUserBadge: document.getElementById('headerUserBadge'),
+        headerOfflineBadge: document.getElementById('headerOfflineBadge'),
+        headerAvatar: document.getElementById('headerAvatar'),
+        headerUsername: document.getElementById('headerUsername'),
+
+        authForm: document.getElementById('authForm'),
+        authConnectedBox: document.getElementById('authConnectedBox'),
+        connectedAvatar: document.getElementById('connectedAvatar'),
+        connectedName: document.getElementById('connectedName'),
+        connectedLogin: document.getElementById('connectedLogin'),
+        tokenInput: document.getElementById('tokenInput'),
+        btnToggleToken: document.getElementById('btnToggleToken'),
+        rememberToken: document.getElementById('rememberToken'),
+        btnConnect: document.getElementById('btnConnect'),
+        btnDisconnect: document.getElementById('btnDisconnect'),
+
+        repoSection: document.getElementById('repoSection'),
+        btnRefreshRepos: document.getElementById('btnRefreshRepos'),
+        repoFilter: document.getElementById('repoFilter'),
+        repoCount: document.getElementById('repoCount'),
+        repoSelect: document.getElementById('repoSelect'),
+        branchSelect: document.getElementById('branchSelect'),
+
+        btnExportRepo: document.getElementById('btnExportRepo'),
+        exportBox: document.getElementById('exportBox'),
+        exportStats: document.getElementById('exportStats'),
+        btnExportFormatMd: document.getElementById('btnExportFormatMd'),
+        btnExportFormatJson: document.getElementById('btnExportFormatJson'),
+        btnCopyExport: document.getElementById('btnCopyExport'),
+        btnCloseExport: document.getElementById('btnCloseExport'),
+        exportOutput: document.getElementById('exportOutput'),
+
+        tabJson: document.getElementById('tabJson'),
+        tabSingle: document.getElementById('tabSingle'),
+        modeJson: document.getElementById('modeJson'),
+        modeSingle: document.getElementById('modeSingle'),
+
+        btnPasteJson: document.getElementById('btnPasteJson'),
+        btnLoadExample: document.getElementById('btnLoadExample'),
+        btnClearJson: document.getElementById('btnClearJson'),
+        jsonTextarea: document.getElementById('jsonTextarea'),
+
+        singlePath: document.getElementById('singlePath'),
+        singleMessage: document.getElementById('singleMessage'),
+        singleContent: document.getElementById('singleContent'),
+
+        previewBox: document.getElementById('previewBox'),
+        previewCount: document.getElementById('previewCount'),
+        previewMessage: document.getElementById('previewMessage'),
+        previewFiles: document.getElementById('previewFiles'),
+
+        btnPreview: document.getElementById('btnPreview'),
+        btnCommit: document.getElementById('btnCommit'),
+
+        logContainer: document.getElementById('logContainer'),
+        btnClearLogs: document.getElementById('btnClearLogs'),
+        toast: document.getElementById('toast')
+      };
+
+      // ============================================================
+      // NAVIGATION VUES (Commit / API)
+      // ============================================================
+      function switchView(view) {
+        state.view = view;
+        const isCommit = view === 'commit';
+        el.viewCommit.classList.toggle('hidden', !isCommit);
+        el.viewSettings.classList.toggle('hidden', isCommit);
+
+        el.navCommit.className = isCommit
+          ? 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition'
+          : 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition';
+        el.navSettings.className = !isCommit
+          ? 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition'
+          : 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition';
+      }
+
+      function toBase64Utf8(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = '';
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary);
+      }
+
+      function fromBase64Utf8(b64) {
+        const binary = atob((b64 || '').replace(/\s/g, ''));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder('utf-8').decode(bytes);
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function showToast(message, type = 'info') {
+        const colors = {
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+          error: 'bg-red-950/95 border-red-500/50 text-red-200',
+          info: 'bg-gh-canvas/95 border-gh-border text-gh-text'
+        };
+        el.toast.className = `fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md animate-slide-up ${colors[type] || colors.info}`;
+        el.toast.textContent = message;
+        el.toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          el.toast.classList.add('hidden');
+        }, 3200);
+      }
+
+      function addLog(title, details = '', type = 'info', linkUrl = '') {
+        // Retire le message initial placeholder
+        if (el.logContainer.querySelector('p.italic')) {
+          el.logContainer.innerHTML = '';
+        }
+
+        const time = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const styles = {
+          success: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300',
+          error: 'border-gh-red/40 bg-gh-red/5 text-red-300',
+          info: 'border-gh-border bg-gh-bg text-gh-text'
+        };
+
+        const item = document.createElement('div');
+        item.className = `rounded-xl border p-3 text-xs space-y-1 ${styles[type] || styles.info}`;
+        item.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold">${escapeHtml(title)}</span>
+            <span class="text-[10px] text-gh-muted font-mono">${time}</span>
+          </div>
+          ${details ? `<p class="text-[11px] text-gh-muted break-words font-mono">${escapeHtml(details)}</p>` : ''}
+          ${linkUrl ? `<a href="${escapeHtml(linkUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] text-gh-blue hover:underline font-medium pt-0.5">Voir le commit sur GitHub →</a>` : ''}
+        `;
+        el.logContainer.prepend(item);
+      }
+
+      async function ghFetch(endpoint, options = {}) {
+        const res = await fetch(`${GITHUB_API}${endpoint}`, {
+          ...options,
+          headers: {
+            'Authorization': `Bearer ${state.token}`,
+            'Accept': 'application/vnd.github+json',
+            'X-GitHub-Api-Version': '2022-11-28',
+            ...(options.headers || {})
+          }
+        });
+
+        let data = null;
+        try {
+          data = await res.json();
+        } catch {
+          data = null;
+        }
+
+        if (!res.ok) {
+          const msg = data?.message || `HTTP ${res.status}`;
+          throw new Error(`${msg} (${res.status})`);
+        }
+        return data;
+      }
+
+      // ============================================================
+      // 1. GESTION CONNEXION GITHUB
+      // ============================================================
+      async function connectGitHub(tokenToUse) {
+        const cleanToken = (tokenToUse || '').trim();
+        if (!cleanToken) {
+          showToast('Veuillez saisir un Personal Access Token.', 'error');
+          return;
+        }
+
+        el.btnConnect.disabled = true;
+        el.btnConnect.querySelector('span').textContent = 'Vérification...';
+
+        try {
+          state.token = cleanToken;
+          const user = await ghFetch('/user');
+          state.user = user;
+
+          if (el.rememberToken.checked) {
+            localStorage.setItem(STORAGE_KEY_TOKEN, cleanToken);
+          } else {
+            localStorage.removeItem(STORAGE_KEY_TOKEN);
+          }
+
+          // Mise à jour UI connecté
+          el.authForm.classList.add('hidden');
+          el.authConnectedBox.classList.remove('hidden');
+          el.authConnectedBox.classList.add('flex');
+          el.btnDisconnect.classList.remove('hidden');
+
+          el.connectedAvatar.src = user.avatar_url;
+          el.connectedName.textContent = user.name || user.login;
+          el.connectedLogin.textContent = `@${user.login}`;
+
+          el.headerAvatar.src = user.avatar_url;
+          el.headerUsername.textContent = user.login;
+          el.headerUserBadge.classList.remove('hidden');
+          el.headerUserBadge.classList.add('flex');
+          el.headerOfflineBadge.classList.add('hidden');
+
+          el.repoSection.classList.remove('opacity-60', 'pointer-events-none');
+
+          addLog(`Connecté en tant que @${user.login}`, 'Token validé avec succès.', 'success');
+          showToast(`Bienvenue, ${user.login} !`, 'success');
+
+          await loadRepositories();
+        } catch (err) {
+          state.token = '';
+          state.user = null;
+          addLog('Échec de connexion GitHub', err.message, 'error');
+          showToast(`Erreur : ${err.message}`, 'error');
+        } finally {
+          el.btnConnect.disabled = false;
+          el.btnConnect.querySelector('span').textContent = 'Tester & Connecter';
+        }
+      }
+
+      function disconnectGitHub() {
+        localStorage.removeItem(STORAGE_KEY_TOKEN);
+        state.token = '';
+        state.user = null;
+        state.repos = [];
+        state.branches = [];
+
+        el.tokenInput.value = '';
+        el.authForm.classList.remove('hidden');
+        el.authConnectedBox.classList.add('hidden');
+        el.authConnectedBox.classList.remove('flex');
+        el.btnDisconnect.classList.add('hidden');
+
+        el.headerUserBadge.classList.add('hidden');
+        el.headerUserBadge.classList.remove('flex');
+        el.headerOfflineBadge.classList.remove('hidden');
+
+        el.repoSection.classList.add('opacity-60', 'pointer-events-none');
+        el.repoSelect.innerHTML = '<option value="">— Sélectionnez un dépôt —</option>';
+        el.branchSelect.innerHTML = '<option value="">— Branche —</option>';
+        el.repoCount.textContent = '0';
+
+        addLog('Déconnecté', 'Le token local a été effacé.', 'info');
+        showToast('Token effacé et déconnecté.', 'info');
+      }
+
+      // ============================================================
+      // 2. GESTION DÉPÔTS & BRANCHES
+      // ============================================================
+      async function loadRepositories() {
+        el.repoSelect.innerHTML = '<option value="">Chargement des dépôts...</option>';
+        try {
+          const repos = await ghFetch('/user/repos?sort=updated&per_page=100');
+          state.repos = repos;
+          el.repoCount.textContent = repos.length;
+          renderRepoOptions(repos);
+
+          // Restaure le dernier dépôt utilisé si présent
+          const lastRepo = localStorage.getItem(STORAGE_KEY_LAST_REPO);
+          if (lastRepo && repos.some(r => r.full_name === lastRepo)) {
+            el.repoSelect.value = lastRepo;
+            await loadBranches(lastRepo);
+          } else if (repos.length > 0) {
+            el.repoSelect.value = repos[0].full_name;
+            await loadBranches(repos[0].full_name);
+          }
+        } catch (err) {
+          el.repoSelect.innerHTML = '<option value="">Erreur de chargement</option>';
+          addLog('Impossible de charger les dépôts', err.message, 'error');
+        }
+      }
+
+      function renderRepoOptions(list) {
+        if (!list.length) {
+          el.repoSelect.innerHTML = '<option value="">Aucun dépôt trouvé</option>';
+          return;
+        }
+        el.repoSelect.innerHTML = list
+          .map(r => `<option value="${escapeHtml(r.full_name)}">${escapeHtml(r.full_name)}${r.private ? ' (privé)' : ''}</option>`)
+          .join('');
+      }
+
+      async function loadBranches(fullName) {
+        if (!fullName) {
+          el.branchSelect.innerHTML = '<option value="">— Branche —</option>';
+          return;
+        }
+        localStorage.setItem(STORAGE_KEY_LAST_REPO, fullName);
+        el.branchSelect.innerHTML = '<option value="">Chargement...</option>';
+
+        try {
+          const repoObj = state.repos.find(r => r.full_name === fullName);
+          const defaultBranch = repoObj?.default_branch || 'main';
+          const savedBranch = localStorage.getItem(STORAGE_KEY_LAST_BRANCH);
+          const branches = await ghFetch(`/repos/${fullName}/branches?per_page=100`);
+          state.branches = branches;
+
+          if (!branches.length) {
+            el.branchSelect.innerHTML = `<option value="${escapeHtml(defaultBranch)}">${escapeHtml(defaultBranch)} (vide)</option>`;
+            return;
+          }
+
+          const targetBranch = branches.some(b => b.name === savedBranch) ? savedBranch : defaultBranch;
+          el.branchSelect.innerHTML = branches
+            .map(b => `<option value="${escapeHtml(b.name)}" ${b.name === targetBranch ? 'selected' : ''}>${escapeHtml(b.name)}</option>`)
+            .join('');
+          localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
+        } catch (err) {
+          el.branchSelect.innerHTML = '<option value="">Erreur</option>';
+          addLog(`Erreur branches (${fullName})`, err.message, 'error');
+        }
+      }
+
+      // ============================================================
+      // 2b. LECTURE & EXPORT DU DÉPÔT (pour partager à Gemini)
+      // ============================================================
+      const IGNORED_PATH_REGEX = /(^|\/)(node_modules|\.git|dist|build|\.next|coverage)(\/|$)|package-lock\.json$|yarn\.lock$|pnpm-lock\.yaml$|\.(png|jpe?g|gif|webp|ico|woff2?|ttf|eot|pdf|zip|mp3|mp4|mov|svg)$/i;
+      const MAX_EXPORT_FILE_BYTES = 200 * 1024; // 200 Ko par fichier
+      const MAX_EXPORT_FILES = 35;
+
+      function formatExportOutput() {
+        const repo = el.repoSelect.value || 'repo';
+        const branch = el.branchSelect.value || 'main';
+        const files = state.exportedFiles;
+
+        if (state.exportFormat === 'json') {
+          return JSON.stringify({ repo, branch, files }, null, 2);
+        }
+
+        const header = `# Dépôt : ${repo} (branche : ${branch})\n# Fichiers exportés : ${files.length}\n`;
+        const blocks = files.map(f => {
+          const ext = (f.path.split('.').pop() || '').toLowerCase();
+          return `\n## ${f.path}\n\`\`\`${ext}\n${f.content}\n\`\`\``;
+        });
+        return header + blocks.join('\n');
+      }
+
+      function setExportFormat(format) {
+        state.exportFormat = format;
+        const isMd = format === 'md';
+        el.btnExportFormatMd.className = isMd
+          ? 'px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition'
+          : 'px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition';
+        el.btnExportFormatJson.className = !isMd
+          ? 'px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white transition'
+          : 'px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition';
+        if (state.exportedFiles.length > 0) {
+          el.exportOutput.value = formatExportOutput();
+        }
+      }
+
+      async function exportRepository() {
+        if (!state.token || !state.user) {
+          showToast('Connectez-vous d’abord à GitHub.', 'error');
+          return;
+        }
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        if (!repo || !branch) {
+          showToast('Sélectionnez un dépôt et une branche.', 'error');
+          return;
+        }
+
+        el.btnExportRepo.disabled = true;
+        const label = el.btnExportRepo.querySelector('span');
+        label.textContent = 'Lecture...';
+
+        try {
+          const treeData = await ghFetch(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+          const candidates = (treeData.tree || [])
+            .filter(item => item.type === 'blob')
+            .filter(item => !IGNORED_PATH_REGEX.test(item.path))
+            .filter(item => (item.size || 0) <= MAX_EXPORT_FILE_BYTES)
+            .slice(0, MAX_EXPORT_FILES);
+
+          if (!candidates.length) {
+            showToast('Aucun fichier texte exportable trouvé.', 'info');
+            return;
+          }
+
+          const exported = [];
+          for (let i = 0; i < candidates.length; i++) {
+            const item = candidates[i];
+            label.textContent = `Lecture ${i + 1}/${candidates.length}...`;
+            const blob = await ghFetch(`/repos/${repo}/git/blobs/${item.sha}`);
+            exported.push({
+              path: item.path,
+              content: fromBase64Utf8(blob.content)
+            });
+          }
+
+          state.exportedFiles = exported;
+          const output = formatExportOutput();
+          el.exportOutput.value = output;
+          const totalKb = (new Blob([output]).size / 1024).toFixed(1);
+          el.exportStats.textContent = `${exported.length} fich. • ${totalKb} Ko`;
+          el.exportBox.classList.remove('hidden');
+
+          addLog(`Export prêt (${repo}:${branch})`, `${exported.length} fichiers lus (${totalKb} Ko).`, 'success');
+          showToast(`${exported.length} fichier(s) exporté(s) !`, 'success');
+        } catch (err) {
+          addLog('Échec de l’export', err.message, 'error');
+          showToast(`Erreur export : ${err.message}`, 'error');
+        } finally {
+          el.btnExportRepo.disabled = false;
+          label.textContent = 'Lire & Exporter le repo';
+        }
+      }
+
+      // ============================================================
+      // 3. ANALYSE PAYLOAD & PRÉVISUALISATION
+      // ============================================================
+      function parsePayload() {
+        if (state.mode === 'single') {
+          const path = el.singlePath.value.trim().replace(/^\/+/, '');
+          const message = el.singleMessage.value.trim();
+          const content = el.singleContent.value;
+
+          if (!path) throw new Error('Le chemin du fichier est requis.');
+          if (!message) throw new Error('Le message de commit est requis.');
+
+          return {
+            message,
+            files: [{ path, content }]
+          };
+        }
+
+        // Mode JSON
+        const raw = el.jsonTextarea.value.trim();
+        if (!raw) throw new Error('La zone JSON est vide.');
+
+        let parsed;
+        try {
+          // Retire d'éventuelles balises markdown ```json ... ``` copiées par erreur
+          const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
+          parsed = JSON.parse(cleaned);
+        } catch (e) {
+          throw new Error(`JSON invalide : ${e.message}`);
+        }
+
+        if (!parsed || typeof parsed !== 'object') {
+          throw new Error('Le JSON doit être un objet.');
+        }
+        if (!parsed.message || typeof parsed.message !== 'string') {
+          throw new Error('Le champ "message" (string) est manquant.');
+        }
+        if (!Array.isArray(parsed.files) || parsed.files.length === 0) {
+          throw new Error('Le champ "files" doit être un tableau non vide.');
+        }
+
+        const files = parsed.files.map((f, idx) => {
+          if (!f.path || typeof f.path !== 'string') {
+            throw new Error(`Fichier #${idx + 1} : le champ "path" est manquant.`);
+          }
+          if (typeof f.content !== 'string') {
+            throw new Error(`Fichier "${f.path}" : le champ "content" doit être une chaîne.`);
+          }
+          return {
+            path: f.path.trim().replace(/^\/+/, ''),
+            content: f.content
+          };
+        });
+
+        return {
+          message: parsed.message.trim(),
+          files
+        };
+      }
+
+      function renderPreview() {
+        try {
+          const payload = parsePayload();
+          el.previewMessage.textContent = payload.message;
+          el.previewCount.textContent = `${payload.files.length} fichier${payload.files.length > 1 ? 's' : ''}`;
+          el.previewFiles.innerHTML = payload.files
+            .map(f => {
+              const sizeKb = (new Blob([f.content]).size / 1024).toFixed(2);
+              return `
+                <li class="flex items-center justify-between gap-2 bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 text-xs">
+                  <span class="font-mono text-gh-text truncate">${escapeHtml(f.path)}</span>
+                  <span class="shrink-0 text-[10px] text-gh-muted font-mono">${sizeKb} Ko</span>
+                </li>
+              `;
+            })
+            .join('');
+          el.previewBox.classList.remove('hidden');
+          showToast('Prévisualisation prête.', 'success');
+          return payload;
+        } catch (err) {
+          el.previewBox.classList.add('hidden');
+          addLog('Validation échouée', err.message, 'error');
+          showToast(err.message, 'error');
+          return null;
+        }
+      }
+
+      // ============================================================
+      // 4. COMMIT ATOMIQUE MULTI-FICHIERS (Git Data API)
+      // ============================================================
+      async function executeAtomicCommit() {
+        if (state.isBusy) return;
+        if (!state.token || !state.user) {
+          showToast('Connectez-vous d’abord à GitHub.', 'error');
+          return;
+        }
+
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        if (!repo || !branch) {
+          showToast('Sélectionnez un dépôt et une branche.', 'error');
+          return;
+        }
+
+        const payload = renderPreview();
+        if (!payload) return;
+
+        state.isBusy = true;
+        el.btnCommit.disabled = true;
+        const labelEl = el.btnCommit.querySelector('span');
+        labelEl.textContent = 'Envoi en cours...';
+
+        try {
+          // 1. Récupérer la ref de la branche
+          addLog('1/5 — Lecture de la branche...', `${repo} @ ${branch}`, 'info');
+          const refData = await ghFetch(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
+          const latestCommitSha = refData.object.sha;
+
+          // 2. Récupérer le commit & tree de base
+          const latestCommit = await ghFetch(`/repos/${repo}/git/commits/${latestCommitSha}`);
+          const baseTreeSha = latestCommit.tree.sha;
+
+          // 3. Créer les blobs en Base64 UTF-8
+          labelEl.textContent = `Création des blobs (${payload.files.length})...`;
+          const treeItems = [];
+          for (const file of payload.files) {
+            const blob = await ghFetch(`/repos/${repo}/git/blobs`, {
+              method: 'POST',
+              body: JSON.stringify({
+                content: toBase64Utf8(file.content),
+                encoding: 'base64'
+              })
+            });
+            treeItems.push({
+              path: file.path,
+              mode: '100644',
+              type: 'blob',
+              sha: blob.sha
+            });
+          }
+
+          // 4. Créer le nouveau tree
+          labelEl.textContent = 'Création de l’arborescence...';
+          const newTree = await ghFetch(`/repos/${repo}/git/trees`, {
+            method: 'POST',
+            body: JSON.stringify({
+              base_tree: baseTreeSha,
+              tree: treeItems
+            })
+          });
+
+          // 5. Créer le commit
+          labelEl.textContent = 'Création du commit...';
+          const newCommit = await ghFetch(`/repos/${repo}/git/commits`, {
+            method: 'POST',
+            body: JSON.stringify({
+              message: payload.message,
+              tree: newTree.sha,
+              parents: [latestCommitSha]
+            })
+          });
+
+          // 6. Mettre à jour la ref de la branche
+          labelEl.textContent = 'Mise à jour de la branche...';
+          await ghFetch(`/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              sha: newCommit.sha,
+              force: false
+            })
+          });
+
+          const commitUrl = `https://github.com/${repo}/commit/${newCommit.sha}`;
+          addLog(
+            `✅ Commit poussé (${payload.files.length} fichier${payload.files.length > 1 ? 's' : ''})`,
+            `${payload.message} — ${newCommit.sha.slice(0, 7)} sur ${repo}:${branch}`,
+            'success',
+            commitUrl
+          );
+          showToast('Commit & Push réussis !', 'success');
+        } catch (err) {
+          addLog('Échec du commit GitHub', err.message, 'error');
+          showToast(`Erreur : ${err.message}`, 'error');
+        } finally {
+          state.isBusy = false;
+          el.btnCommit.disabled = false;
+          labelEl.textContent = 'Commit & Push sur GitHub';
+        }
+      }
+
+      // ============================================================
+      // ÉVÉNEMENTS UI
+      // ============================================================
+      el.navCommit.addEventListener('click', () => switchView('commit'));
+      el.navSettings.addEventListener('click', () => switchView('settings'));
+
+      el.btnToggleToken.addEventListener('click', () => {
+        el.tokenInput.type = el.tokenInput.type === 'password' ? 'text' : 'password';
+      });
+
+      el.btnConnect.addEventListener('click', () => connectGitHub(el.tokenInput.value));
+      el.tokenInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') connectGitHub(el.tokenInput.value);
+      });
+      el.btnDisconnect.addEventListener('click', disconnectGitHub);
+
+      el.btnRefreshRepos.addEventListener('click', loadRepositories);
+      el.repoFilter.addEventListener('input', () => {
+        const q = el.repoFilter.value.trim().toLowerCase();
+        const filtered = state.repos.filter(r => r.full_name.toLowerCase().includes(q));
+        renderRepoOptions(filtered);
+        if (filtered.length > 0) {
+          el.repoSelect.value = filtered[0].full_name;
+          loadBranches(filtered[0].full_name);
+        }
+      });
+      el.repoSelect.addEventListener('change', () => loadBranches(el.repoSelect.value));
+      el.branchSelect.addEventListener('change', () => {
+        if (el.branchSelect.value) {
+          localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
+        }
+      });
+
+      el.btnExportRepo.addEventListener('click', exportRepository);
+      el.btnExportFormatMd.addEventListener('click', () => setExportFormat('md'));
+      el.btnExportFormatJson.addEventListener('click', () => setExportFormat('json'));
+      el.btnCloseExport.addEventListener('click', () => el.exportBox.classList.add('hidden'));
+      el.btnCopyExport.addEventListener('click', () => {
+        try {
+          el.exportOutput.select();
+          el.exportOutput.setSelectionRange(0, el.exportOutput.value.length);
+          const ok = document.execCommand('copy');
+          if (ok) {
+            showToast('Code copié ! Tu peux le coller dans Gemini.', 'success');
+          } else {
+            showToast('Appui long sur la zone pour copier.', 'info');
+          }
+        } catch {
+          showToast('Appui long sur la zone pour copier.', 'info');
+        }
+      });
+
+      el.tabJson.addEventListener('click', () => {
+        state.mode = 'json';
+        el.tabJson.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-gh-subtle text-white transition';
+        el.tabSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-gh-muted hover:text-white transition';
+        el.modeJson.classList.remove('hidden');
+        el.modeSingle.classList.add('hidden');
+      });
+
+      el.tabSingle.addEventListener('click', () => {
+        state.mode = 'single';
+        el.tabSingle.className = 'px-3 py-1.5 text-xs font-medium rounded-lg bg-gh-subtle text-white transition';
+        el.tabJson.className = 'px-3 py-1.5 text-xs font-medium rounded-lg text-gh-muted hover:text-white transition';
+        el.modeSingle.classList.remove('hidden');
+        el.modeJson.classList.add('hidden');
+      });
+
+      el.btnPasteJson.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          el.jsonTextarea.value = text;
+          showToast('Texte collé depuis le presse-papiers.', 'success');
+        } catch {
+          showToast('Collage auto bloqué : faites un appui long dans la zone.', 'error');
+        }
+      });
+
+      el.btnLoadExample.addEventListener('click', () => {
+        const example = {
+          message: 'chore: test commit depuis Hermès',
+          files: [
+            {
+              path: 'notes/hermes-test.md',
+              content: `# Test Hermès\n\nCommit envoyé depuis mobile le ${new Date().toLocaleString('fr-FR')}.\n`
+            }
+          ]
+        };
+        el.jsonTextarea.value = JSON.stringify(example, null, 2);
+        renderPreview();
+      });
+
+      el.btnClearJson.addEventListener('click', () => {
+        el.jsonTextarea.value = '';
+        el.previewBox.classList.add('hidden');
+      });
+
+      el.btnPreview.addEventListener('click', renderPreview);
+      el.btnCommit.addEventListener('click', executeAtomicCommit);
+      el.btnClearLogs.addEventListener('click', () => {
+        el.logContainer.innerHTML = '<p class="text-xs text-gh-muted italic">Journal vidé.</p>';
+      });
+
+      // Auto-connexion au démarrage si un token est sauvegardé
+      const savedToken = localStorage.getItem(STORAGE_KEY_TOKEN);
+      if (savedToken) {
+        el.tokenInput.value = savedToken;
+        connectGitHub(savedToken);
+      }
+      switchView('commit');
+    })();
+  </script>
+</body>
+</html>
