@@ -567,7 +567,18 @@
         </div>
       </section>
 
-      <!-- 3. SECTION : JOURNAL / HISTORIQUE -->
+      <!-- 3. SECTION : STATUT GITHUB ACTIONS (BUILDS) -->
+      <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-white">GitHub Actions (Builds)</h2>
+          <button id="btnRefreshActions" type="button" class="text-xs text-gh-muted hover:text-white px-2 py-1 rounded-lg transition">Actualiser</button>
+        </div>
+        <div id="actionsContainer" class="space-y-1.5 max-h-52 overflow-y-auto custom-scroll pr-1">
+          <p class="text-xs text-gh-muted italic">Sélectionnez un dépôt et une branche.</p>
+        </div>
+      </section>
+
+      <!-- 4. SECTION : JOURNAL / HISTORIQUE -->
       <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg">
         <div class="flex items-center justify-between gap-2 mb-3">
           <h2 class="text-sm font-semibold text-white">Journal d'activité</h2>
@@ -713,6 +724,8 @@
         btnPreview: document.getElementById('btnPreview'),
         btnCommit: document.getElementById('btnCommit'),
 
+        actionsContainer: document.getElementById('actionsContainer'),
+        btnRefreshActions: document.getElementById('btnRefreshActions'),
         logContainer: document.getElementById('logContainer'),
         btnClearLogs: document.getElementById('btnClearLogs'),
         toast: document.getElementById('toast')
@@ -970,6 +983,7 @@
             .join('');
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
           await loadRepoTree(fullName, el.branchSelect.value);
+          await loadActionsRuns(fullName, el.branchSelect.value);
         } catch (err) {
           el.branchSelect.innerHTML = '<option value="">Erreur</option>';
           addLog(`Erreur branches (${fullName})`, err.message, 'error');
@@ -979,6 +993,32 @@
       // ============================================================
       // 2a. EXPLORATEUR D'ARBORESCENCE (MODE FICHIER UNIQUE)
       // ============================================================
+      async function loadActionsRuns(repo, branch) {
+        if (!repo || !branch || !state.token) return;
+        el.actionsContainer.innerHTML = '<p class="text-xs text-gh-muted">Chargement...</p>';
+        try {
+          const data = await ghFetch(`/repos/${repo}/actions/runs?branch=${encodeURIComponent(branch)}&per_page=8`);
+          const runs = Array.isArray(data?.workflow_runs) ? data.workflow_runs : [];
+          if (!runs.length) {
+            el.actionsContainer.innerHTML = '<p class="text-xs text-gh-muted italic">Aucun run GitHub Actions trouvé.</p>';
+            return;
+          }
+          el.actionsContainer.innerHTML = runs.map(run => {
+            const status = run.status === 'completed' ? (run.conclusion || 'completed') : run.status;
+            const badge = status === 'success'
+              ? { icon: '✅', cls: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-300' }
+              : status === 'failure' || status === 'cancelled' || status === 'timed_out'
+                ? { icon: '❌', cls: 'border-gh-red/40 bg-gh-red/5 text-red-300' }
+                : { icon: '⏳', cls: 'border-amber-500/40 bg-amber-500/5 text-amber-300' };
+            const title = run.display_title || run.name || 'Workflow';
+            const date = run.created_at ? new Date(run.created_at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            return `<a href="${escapeHtml(run.html_url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs hover:border-indigo-500/50 transition ${badge.cls}"><span class="truncate"><span class="mr-1.5">${badge.icon}</span><strong class="font-medium">${escapeHtml(run.name || 'Action')}</strong> — ${escapeHtml(title)}</span><span class="shrink-0 text-[10px] text-gh-muted font-mono">${escapeHtml(date)}</span></a>`;
+          }).join('');
+        } catch (err) {
+          el.actionsContainer.innerHTML = `<p class="text-xs text-red-300">Erreur : ${escapeHtml(err.message)}</p>`;
+        }
+      }
+
       async function loadRepoTree(repo, branch) {
         if (!repo || !branch || !state.token) {
           state.repoTree = [];
@@ -1732,9 +1772,11 @@
         if (el.branchSelect.value) {
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
           loadRepoTree(el.repoSelect.value, el.branchSelect.value);
+          loadActionsRuns(el.repoSelect.value, el.branchSelect.value);
         }
       });
 
+      el.btnRefreshActions.addEventListener('click', () => loadActionsRuns(el.repoSelect.value, el.branchSelect.value));
       el.btnRefreshTree.addEventListener('click', () => loadRepoTree(el.repoSelect.value, el.branchSelect.value));
       el.btnSingleDirUp.addEventListener('click', () => {
         if (!state.currentDir) return;
