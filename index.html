@@ -265,7 +265,38 @@
             </svg>
             <span>Arborescence seule</span>
           </button>
+          <button
+            id="btnOpenExportPicker"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-medium bg-gh-subtle hover:bg-gh-border text-gh-text border border-gh-border px-3 py-2 rounded-xl transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>Sélection ciblée</span>
+          </button>
           <span class="text-[11px] text-gh-muted">Exporte ou télécharge le code pour Gemini.</span>
+        </div>
+
+        <!-- Panneau de sélection ciblée des fichiers -->
+        <div id="exportPickerBox" class="hidden mt-3 bg-gh-bg border border-emerald-500/40 rounded-xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-emerald-400">Choisir les fichiers à exporter</span>
+              <span id="exportPickerCount" class="text-[10px] bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full font-mono">0 sélectionné</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button id="btnPickerAll" type="button" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-gh-subtle text-white hover:bg-gh-border transition">Tout</button>
+              <button id="btnPickerNone" type="button" class="px-2 py-1 text-[11px] font-medium rounded-lg text-gh-muted hover:text-white transition">Rien</button>
+              <button id="btnClosePicker" type="button" class="text-xs text-gh-muted hover:text-white px-1.5 py-0.5 rounded-lg" aria-label="Fermer la sélection">✕</button>
+            </div>
+          </div>
+          <div id="exportPickerList" class="max-h-52 overflow-y-auto custom-scroll space-y-1 pr-1"></div>
+          <div class="flex justify-end">
+            <button id="btnExportSelected" type="button" class="inline-flex items-center gap-1.5 bg-gh-green hover:bg-gh-greenHover text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition active:scale-95">
+              Exporter la sélection
+            </button>
+          </div>
         </div>
 
         <!-- Panneau de résultat d'export -->
@@ -621,6 +652,14 @@
 
         btnExportRepo: document.getElementById('btnExportRepo'),
         btnExportTree: document.getElementById('btnExportTree'),
+        btnOpenExportPicker: document.getElementById('btnOpenExportPicker'),
+        exportPickerBox: document.getElementById('exportPickerBox'),
+        exportPickerCount: document.getElementById('exportPickerCount'),
+        exportPickerList: document.getElementById('exportPickerList'),
+        btnPickerAll: document.getElementById('btnPickerAll'),
+        btnPickerNone: document.getElementById('btnPickerNone'),
+        btnClosePicker: document.getElementById('btnClosePicker'),
+        btnExportSelected: document.getElementById('btnExportSelected'),
         exportBox: document.getElementById('exportBox'),
         exportStats: document.getElementById('exportStats'),
         btnExportFormatMd: document.getElementById('btnExportFormatMd'),
@@ -1532,6 +1571,90 @@
 
       el.btnExportRepo.addEventListener('click', exportRepository);
       el.btnExportTree.addEventListener('click', exportTreeOnly);
+
+      function updatePickerCount() {
+        const checked = el.exportPickerList.querySelectorAll('input[type="checkbox"]:checked').length;
+        el.exportPickerCount.textContent = `${checked} sélectionné${checked > 1 ? 's' : ''}`;
+      }
+
+      async function openExportPicker() {
+        if (!state.token || !state.user) {
+          showToast('Connectez-vous d’abord à GitHub.', 'error');
+          return;
+        }
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        if (!repo || !branch) {
+          showToast('Sélectionnez un dépôt et une branche.', 'error');
+          return;
+        }
+        if (!state.repoTree.length) {
+          await loadRepoTree(repo, branch);
+        }
+        const candidates = state.repoTree
+          .filter(item => item.type === 'blob')
+          .filter(item => !IGNORED_PATH_REGEX.test(item.path))
+          .filter(item => (item.size || 0) <= MAX_EXPORT_FILE_BYTES);
+        if (!candidates.length) {
+          showToast('Aucun fichier texte sélectionnable.', 'info');
+          return;
+        }
+        el.exportPickerList.innerHTML = candidates.map(item => {
+          const kb = ((item.size || 0) / 1024).toFixed(1);
+          return `<label class="flex items-center justify-between gap-2 bg-gh-canvas border border-gh-border rounded-lg px-2.5 py-1.5 cursor-pointer hover:border-emerald-500/40 transition"><span class="flex items-center gap-2 min-w-0"><input type="checkbox" value="${escapeHtml(item.path)}" data-sha="${escapeHtml(item.sha)}" class="w-4 h-4 rounded border-gh-border bg-gh-bg text-emerald-500 focus:ring-emerald-500/50" /><span class="text-[11px] font-mono text-gh-text truncate">${escapeHtml(item.path)}</span></span><span class="shrink-0 text-[10px] text-gh-muted font-mono">${kb} Ko</span></label>`;
+        }).join('');
+        el.exportPickerList.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.addEventListener('change', updatePickerCount));
+        updatePickerCount();
+        el.exportPickerBox.classList.remove('hidden');
+      }
+
+      async function exportSelectedFiles() {
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        const checked = Array.from(el.exportPickerList.querySelectorAll('input[type="checkbox"]:checked'));
+        if (!checked.length) {
+          showToast('Cochez au moins un fichier.', 'info');
+          return;
+        }
+        el.btnExportSelected.disabled = true;
+        el.btnExportSelected.textContent = 'Lecture...';
+        try {
+          const exported = [];
+          for (let i = 0; i < checked.length; i++) {
+            const cb = checked[i];
+            el.btnExportSelected.textContent = `Lecture ${i + 1}/${checked.length}...`;
+            const blob = await ghFetch(`/repos/${repo}/git/blobs/${cb.dataset.sha}`);
+            exported.push({ path: cb.value, content: fromBase64Utf8(blob.content) });
+          }
+          state.exportedFiles = exported;
+          const output = formatExportOutput();
+          el.exportOutput.value = output;
+          const totalKb = (new Blob([output]).size / 1024).toFixed(1);
+          el.exportStats.textContent = `${exported.length} fich. • ${totalKb} Ko`;
+          el.exportBox.classList.remove('hidden');
+          el.exportPickerBox.classList.add('hidden');
+          addLog(`Export ciblé (${repo}:${branch})`, `${exported.length} fichier(s) lu(s) (${totalKb} Ko).`, 'success');
+          showToast(`${exported.length} fichier(s) exporté(s) !`, 'success');
+        } catch (err) {
+          addLog('Échec export ciblé', err.message, 'error');
+          showToast(`Erreur : ${err.message}`, 'error');
+        } finally {
+          el.btnExportSelected.disabled = false;
+          el.btnExportSelected.textContent = 'Exporter la sélection';
+        }
+      }
+
+      el.btnOpenExportPicker.addEventListener('click', openExportPicker);
+      el.btnClosePicker.addEventListener('click', () => el.exportPickerBox.classList.add('hidden'));
+      el.btnPickerAll.addEventListener('click', () => {
+        el.exportPickerList.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = true; });
+        updatePickerCount();
+      });
+      el.btnPickerNone.addEventListener('click', () => {
+        el.exportPickerList.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+        updatePickerCount();
+      });
+      el.btnExportSelected.addEventListener('click', exportSelectedFiles);
       el.btnExportFormatMd.addEventListener('click', () => setExportFormat('md'));
       el.btnExportFormatJson.addEventListener('click', () => setExportFormat('json'));
       el.btnDownloadExport.addEventListener('click', downloadExportFile);
