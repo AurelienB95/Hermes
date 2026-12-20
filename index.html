@@ -401,6 +401,18 @@
           </p>
         </div>
 
+        <!-- DÉPÔT RAPIDE DE FICHIERS LOCAUX -->
+        <div class="flex flex-wrap items-center gap-2 bg-gh-bg/60 border border-dashed border-indigo-500/40 rounded-xl p-3">
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-xl cursor-pointer transition active:scale-95">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Déposer un ou plusieurs fichiers</span>
+            <input id="localFileInput" type="file" multiple class="hidden" />
+          </label>
+          <span class="text-[11px] text-gh-muted">Génère automatiquement le JSON prêt à commiter.</span>
+        </div>
+
         <!-- MODE FICHIER UNIQUE -->
         <div id="modeSingle" class="hidden space-y-3">
           <!-- Explorateur / liste déroulante des fichiers du repo -->
@@ -642,6 +654,7 @@
         singleDirBreadcrumb: document.getElementById('singleDirBreadcrumb'),
         btnSingleDirUp: document.getElementById('btnSingleDirUp'),
         btnRefreshTree: document.getElementById('btnRefreshTree'),
+        localFileInput: document.getElementById('localFileInput'),
         singleTreeSelect: document.getElementById('singleTreeSelect'),
         btnLoadSingleFile: document.getElementById('btnLoadSingleFile'),
 
@@ -1524,6 +1537,25 @@
         }
       });
       el.btnLoadSingleFile.addEventListener('click', loadSingleFileContent);
+      el.localFileInput?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const dirPrefix = state.currentDir ? `${state.currentDir}/` : '';
+        const payloadFiles = [];
+        for (const f of files) {
+          const content = await f.text();
+          payloadFiles.push({ path: `${dirPrefix}${f.name}`, content });
+        }
+        const payload = {
+          message: `chore: ajout de ${payloadFiles.length} fichier(s) via Hermès`,
+          files: payloadFiles
+        };
+        el.jsonTextarea.value = JSON.stringify(payload, null, 2);
+        el.tabJson.click();
+        renderPreview();
+        showToast(`${payloadFiles.length} fichier(s) prêt(s) à commiter !`, 'success');
+        e.target.value = '';
+      });
 
       el.btnExportRepo.addEventListener('click', exportRepository);
       el.btnExportTree.addEventListener('click', exportTreeOnly);
