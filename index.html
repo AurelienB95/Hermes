@@ -1431,7 +1431,7 @@
         let parsed;
         try {
           const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
-          parsed = JSON.parse(cleaned);
+          try { parsed = JSON.parse(cleaned); } catch { parsed = JSON.parse(cleaned.replace(/"(?:\\.|[^"\\])*"/g, m => m.replace(/\r?\n/g, '\\n').replace(/\t/g, '\\t'))); }
         } catch (e) {
           throw new Error(`JSON invalide : ${e.message}`);
         }
