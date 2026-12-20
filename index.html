@@ -255,7 +255,17 @@
             </svg>
             <span>Lire &amp; Exporter le repo</span>
           </button>
-          <span class="text-[11px] text-gh-muted">Copie les fichiers texte du dépôt pour les coller dans Gemini.</span>
+          <button
+            id="btnExportTree"
+            type="button"
+            class="inline-flex items-center gap-1.5 text-xs font-medium bg-gh-subtle hover:bg-gh-border text-gh-text border border-gh-border px-3 py-2 rounded-xl transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h6l2 2h10v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" />
+            </svg>
+            <span>Arborescence seule</span>
+          </button>
+          <span class="text-[11px] text-gh-muted">Exporte ou télécharge le code pour Gemini.</span>
         </div>
 
         <!-- Panneau de résultat d'export -->
@@ -286,6 +296,13 @@
                 class="inline-flex items-center gap-1 bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95"
               >
                 Copier
+              </button>
+              <button
+                id="btnDownloadExport"
+                type="button"
+                class="inline-flex items-center gap-1 bg-gh-green hover:bg-gh-greenHover text-white text-[11px] font-semibold px-2.5 py-1 rounded-lg transition active:scale-95"
+              >
+                Télécharger
               </button>
               <button
                 id="btnCloseExport"
@@ -386,6 +403,47 @@
 
         <!-- MODE FICHIER UNIQUE -->
         <div id="modeSingle" class="hidden space-y-3">
+          <!-- Explorateur / liste déroulante des fichiers du repo -->
+          <div class="bg-gh-bg border border-gh-border rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-[11px] font-mono text-gh-muted min-w-0">
+                <span class="text-indigo-400 font-semibold">Dossier :</span>
+                <span id="singleDirBreadcrumb" class="truncate text-gh-text">/</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button
+                  id="btnSingleDirUp"
+                  type="button"
+                  class="hidden px-2 py-1 text-[11px] font-medium bg-gh-subtle hover:bg-gh-border text-gh-text border border-gh-border rounded-lg transition"
+                >
+                  ↑ Remonter
+                </button>
+                <button
+                  id="btnRefreshTree"
+                  type="button"
+                  class="px-2 py-1 text-[11px] font-medium bg-gh-subtle hover:bg-gh-border text-gh-muted hover:text-white border border-gh-border rounded-lg transition"
+                >
+                  Actualiser
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <select
+                id="singleTreeSelect"
+                class="flex-1 bg-gh-canvas border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              >
+                <option value="">— Charger un dépôt pour parcourir —</option>
+              </select>
+              <button
+                id="btnLoadSingleFile"
+                type="button"
+                class="sm:w-auto inline-flex items-center justify-center gap-1.5 bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/40 text-xs font-medium px-3 py-2 rounded-xl transition active:scale-95"
+              >
+                Charger le contenu
+              </button>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label for="singlePath" class="block text-xs font-medium text-gh-muted mb-1">Chemin du fichier</label>
@@ -516,6 +574,8 @@
         user: null,
         repos: [],
         branches: [],
+        repoTree: [], // arborescence complète du dépôt/branche courants
+        currentDir: '', // dossier courant pour le mode Fichier unique
         mode: 'json', // 'json' | 'single'
         view: 'commit', // 'commit' | 'settings'
         isBusy: false,
@@ -556,11 +616,13 @@
         branchSelect: document.getElementById('branchSelect'),
 
         btnExportRepo: document.getElementById('btnExportRepo'),
+        btnExportTree: document.getElementById('btnExportTree'),
         exportBox: document.getElementById('exportBox'),
         exportStats: document.getElementById('exportStats'),
         btnExportFormatMd: document.getElementById('btnExportFormatMd'),
         btnExportFormatJson: document.getElementById('btnExportFormatJson'),
         btnCopyExport: document.getElementById('btnCopyExport'),
+        btnDownloadExport: document.getElementById('btnDownloadExport'),
         btnCloseExport: document.getElementById('btnCloseExport'),
         exportOutput: document.getElementById('exportOutput'),
 
@@ -577,6 +639,11 @@
         singlePath: document.getElementById('singlePath'),
         singleMessage: document.getElementById('singleMessage'),
         singleContent: document.getElementById('singleContent'),
+        singleDirBreadcrumb: document.getElementById('singleDirBreadcrumb'),
+        btnSingleDirUp: document.getElementById('btnSingleDirUp'),
+        btnRefreshTree: document.getElementById('btnRefreshTree'),
+        singleTreeSelect: document.getElementById('singleTreeSelect'),
+        btnLoadSingleFile: document.getElementById('btnLoadSingleFile'),
 
         previewBox: document.getElementById('previewBox'),
         previewCount: document.getElementById('previewCount'),
@@ -842,9 +909,103 @@
             .map(b => `<option value="${escapeHtml(b.name)}" ${b.name === targetBranch ? 'selected' : ''}>${escapeHtml(b.name)}</option>`)
             .join('');
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
+          await loadRepoTree(fullName, el.branchSelect.value);
         } catch (err) {
           el.branchSelect.innerHTML = '<option value="">Erreur</option>';
           addLog(`Erreur branches (${fullName})`, err.message, 'error');
+        }
+      }
+
+      // ============================================================
+      // 2a. EXPLORATEUR D'ARBORESCENCE (MODE FICHIER UNIQUE)
+      // ============================================================
+      async function loadRepoTree(repo, branch) {
+        if (!repo || !branch || !state.token) {
+          state.repoTree = [];
+          state.currentDir = '';
+          renderTreeSelect();
+          return;
+        }
+        el.singleTreeSelect.innerHTML = '<option value="">Chargement de l’arborescence...</option>';
+        try {
+          const data = await ghFetch(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+          state.repoTree = (data.tree || []).filter(item => item.type === 'blob' || item.type === 'tree');
+          state.currentDir = '';
+          renderTreeSelect();
+        } catch (err) {
+          state.repoTree = [];
+          el.singleTreeSelect.innerHTML = '<option value="">Erreur de chargement</option>';
+          addLog('Erreur lecture arborescence', err.message, 'error');
+        }
+      }
+
+      function renderTreeSelect() {
+        const prefix = state.currentDir ? `${state.currentDir}/` : '';
+        el.singleDirBreadcrumb.textContent = state.currentDir ? `/${state.currentDir}` : '/';
+        el.btnSingleDirUp.classList.toggle('hidden', !state.currentDir);
+
+        const entries = new Map();
+        for (const item of state.repoTree) {
+          if (prefix && !item.path.startsWith(prefix)) continue;
+          const rest = prefix ? item.path.slice(prefix.length) : item.path;
+          if (!rest) continue;
+          const slashIdx = rest.indexOf('/');
+          if (slashIdx !== -1) {
+            const dirName = rest.slice(0, slashIdx);
+            const fullDir = prefix + dirName;
+            if (!entries.has(fullDir)) {
+              entries.set(fullDir, { type: 'dir', name: dirName, path: fullDir });
+            }
+          } else if (item.type === 'tree') {
+            if (!entries.has(item.path)) {
+              entries.set(item.path, { type: 'dir', name: rest, path: item.path });
+            }
+          } else {
+            entries.set(item.path, { type: 'file', name: rest, path: item.path, size: item.size || 0 });
+          }
+        }
+
+        const sorted = Array.from(entries.values()).sort((a, b) => {
+          if (a.type !== b.type) return a.type === 'dir' ? -1 : 1;
+          return a.name.localeCompare(b.name, 'fr');
+        });
+
+        let optionsHtml = `<option value="">— Choisir un dossier ou fichier (${sorted.length}) —</option>`;
+        for (const entry of sorted) {
+          if (entry.type === 'dir') {
+            optionsHtml += `<option value="dir:${escapeHtml(entry.path)}">📁 ${escapeHtml(entry.name)}/</option>`;
+          } else {
+            const kb = (entry.size / 1024).toFixed(1);
+            optionsHtml += `<option value="file:${escapeHtml(entry.path)}">📄 ${escapeHtml(entry.name)} (${kb} Ko)</option>`;
+          }
+        }
+        el.singleTreeSelect.innerHTML = optionsHtml;
+      }
+
+      async function loadSingleFileContent() {
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        const path = el.singlePath.value.trim().replace(/^\/+/, '');
+        if (!repo || !branch || !path) {
+          showToast('Sélectionnez d’abord un fichier.', 'info');
+          return;
+        }
+        const treeItem = state.repoTree.find(i => i.type === 'blob' && i.path === path);
+        if (!treeItem) {
+          showToast('Ce fichier n’existe pas encore sur GitHub.', 'info');
+          return;
+        }
+        el.btnLoadSingleFile.disabled = true;
+        el.btnLoadSingleFile.textContent = 'Chargement...';
+        try {
+          const blob = await ghFetch(`/repos/${repo}/git/blobs/${treeItem.sha}`);
+          el.singleContent.value = fromBase64Utf8(blob.content);
+          showToast(`Chargé : ${path}`, 'success');
+        } catch (err) {
+          showToast(`Erreur lecture : ${err.message}`, 'error');
+        } finally {
+          el.btnLoadSingleFile.disabled = false;
+          el.btnLoadSingleFile.textContent = 'Charger le contenu';
         }
       }
 
@@ -944,6 +1105,77 @@
         }
       }
 
+      async function exportTreeOnly() {
+        if (!state.token || !state.user) {
+          showToast('Connectez-vous d’abord à GitHub.', 'error');
+          return;
+        }
+        const repo = el.repoSelect.value;
+        const branch = el.branchSelect.value;
+        if (!repo || !branch) {
+          showToast('Sélectionnez un dépôt et une branche.', 'error');
+          return;
+        }
+
+        el.btnExportTree.disabled = true;
+        const label = el.btnExportTree.querySelector('span');
+        label.textContent = 'Lecture...';
+
+        try {
+          const treeData = await ghFetch(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+          const items = (treeData.tree || [])
+            .filter(item => item.type === 'blob')
+            .filter(item => !IGNORED_PATH_REGEX.test(item.path));
+
+          const lines = [
+            `# Arborescence : ${repo} (branche : ${branch})`,
+            `# Fichiers : ${items.length}`,
+            ''
+          ];
+          for (const item of items) {
+            const kb = ((item.size || 0) / 1024).toFixed(1);
+            lines.push(`- \`${item.path}\` (${kb} Ko)`);
+          }
+
+          const output = lines.join('\n');
+          el.exportOutput.value = output;
+          el.exportStats.textContent = `${items.length} chemin(s)`;
+          el.exportBox.classList.remove('hidden');
+
+          addLog(`Arborescence lue (${repo}:${branch})`, `${items.length} fichiers listés.`, 'success');
+          showToast('Arborescence prête !', 'success');
+        } catch (err) {
+          addLog('Échec arborescence', err.message, 'error');
+          showToast(`Erreur : ${err.message}`, 'error');
+        } finally {
+          el.btnExportTree.disabled = false;
+          label.textContent = 'Arborescence seule';
+        }
+      }
+
+      function downloadExportFile() {
+        const content = el.exportOutput.value;
+        if (!content) {
+          showToast('Rien à télécharger.', 'info');
+          return;
+        }
+        const repoShort = (el.repoSelect.value || 'repo').replace('/', '-');
+        const ext = state.exportFormat === 'json' ? 'json' : 'md';
+        const mime = state.exportFormat === 'json' ? 'application/json' : 'text/markdown';
+        const filename = `hermes-export-${repoShort}.${ext}`;
+
+        const blob = new Blob([content], { type: `${mime};charset=utf-8` });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast(`Téléchargé : ${filename}`, 'success');
+      }
+
       // ============================================================
       // 3. ANALYSE PAYLOAD & PRÉVISUALISATION
       // ============================================================
@@ -958,17 +1190,17 @@
 
           return {
             message,
-            files: [{ path, content }]
+            files: [{ path, content }],
+            patches: []
           };
         }
 
-        // Mode JSON
+        // Mode JSON (supporte "files" et/ou "patches" selon la spec v2)
         const raw = el.jsonTextarea.value.trim();
         if (!raw) throw new Error('La zone JSON est vide.');
 
         let parsed;
         try {
-          // Retire d'éventuelles balises markdown ```json ... ``` copiées par erreur
           const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '');
           parsed = JSON.parse(cleaned);
         } catch (e) {
@@ -981,11 +1213,15 @@
         if (!parsed.message || typeof parsed.message !== 'string') {
           throw new Error('Le champ "message" (string) est manquant.');
         }
-        if (!Array.isArray(parsed.files) || parsed.files.length === 0) {
-          throw new Error('Le champ "files" doit être un tableau non vide.');
+
+        const rawFiles = Array.isArray(parsed.files) ? parsed.files : [];
+        const rawPatches = Array.isArray(parsed.patches) ? parsed.patches : [];
+
+        if (rawFiles.length === 0 && rawPatches.length === 0) {
+          throw new Error('Fournissez au moins "files" ou "patches" (tableau non vide).');
         }
 
-        const files = parsed.files.map((f, idx) => {
+        const files = rawFiles.map((f, idx) => {
           if (!f.path || typeof f.path !== 'string') {
             throw new Error(`Fichier #${idx + 1} : le champ "path" est manquant.`);
           }
@@ -998,31 +1234,133 @@
           };
         });
 
+        const patches = rawPatches.map((p, idx) => {
+          if (!p.path || typeof p.path !== 'string') {
+            throw new Error(`Patch #${idx + 1} : le champ "path" est manquant.`);
+          }
+          if (!Array.isArray(p.edits) || p.edits.length === 0) {
+            throw new Error(`Patch "${p.path}" : "edits" doit être un tableau non vide.`);
+          }
+          const edits = p.edits.map((e, eIdx) => {
+            if (typeof e.search !== 'string' || !e.search.length) {
+              throw new Error(`Patch "${p.path}" edit #${eIdx + 1} : "search" requis.`);
+            }
+            if (typeof e.replace !== 'string') {
+              throw new Error(`Patch "${p.path}" edit #${eIdx + 1} : "replace" doit être une chaîne.`);
+            }
+            return { search: e.search, replace: e.replace };
+          });
+          return {
+            path: p.path.trim().replace(/^\/+/, ''),
+            edits
+          };
+        });
+
         return {
           message: parsed.message.trim(),
-          files
+          files,
+          patches
         };
       }
 
-      function renderPreview() {
+      async function resolvePayloadFiles(payload, repo) {
+        const resolved = [];
+        const warnings = [];
+
+        // 1. Fichiers complets ("files") avec alerte anti-écrasement
+        for (const f of payload.files) {
+          const newBytes = new Blob([f.content]).size;
+          const existing = state.repoTree.find(i => i.type === 'blob' && i.path === f.path);
+          if (existing && (existing.size || 0) > 200 && newBytes < existing.size * 0.5) {
+            warnings.push(`Alerte écrasement : "${f.path}" passe de ${(existing.size / 1024).toFixed(1)} Ko à ${(newBytes / 1024).toFixed(1)} Ko.`);
+          }
+          resolved.push({
+            path: f.path,
+            content: f.content,
+            kind: existing ? 'replace' : 'new'
+          });
+        }
+
+        // 2. Patchs chirurgicaux ("patches")
+        for (const p of payload.patches) {
+          const existing = state.repoTree.find(i => i.type === 'blob' && i.path === p.path);
+          if (!existing) {
+            throw new Error(`Patch impossible : "${p.path}" introuvable sur la branche.`);
+          }
+          const blob = await ghFetch(`/repos/${repo}/git/blobs/${existing.sha}`);
+          let content = fromBase64Utf8(blob.content);
+
+          for (let i = 0; i < p.edits.length; i++) {
+            const edit = p.edits[i];
+            const firstIdx = content.indexOf(edit.search);
+            if (firstIdx === -1) {
+              throw new Error(`Patch "${p.path}" edit #${i + 1} : bloc "search" introuvable.`);
+            }
+            if (content.indexOf(edit.search, firstIdx + 1) !== -1) {
+              throw new Error(`Patch "${p.path}" edit #${i + 1} : bloc "search" ambigu (trouvé plusieurs fois).`);
+            }
+            content = content.slice(0, firstIdx) + edit.replace + content.slice(firstIdx + edit.search.length);
+          }
+
+          resolved.push({
+            path: p.path,
+            content,
+            kind: 'patch',
+            editCount: p.edits.length
+          });
+        }
+
+        return { resolved, warnings };
+      }
+
+      async function renderPreview() {
         try {
           const payload = parsePayload();
+          const repo = el.repoSelect.value;
+
+          let resolved = [];
+          let warnings = [];
+
+          if (payload.patches.length > 0 && (!state.token || !repo)) {
+            throw new Error('Connectez-vous et sélectionnez un dépôt pour vérifier les patchs.');
+          }
+
+          if (state.token && repo && (payload.patches.length > 0 || state.repoTree.length > 0)) {
+            const res = await resolvePayloadFiles(payload, repo);
+            resolved = res.resolved;
+            warnings = res.warnings;
+          } else {
+            resolved = payload.files.map(f => ({ ...f, kind: 'new' }));
+          }
+
           el.previewMessage.textContent = payload.message;
-          el.previewCount.textContent = `${payload.files.length} fichier${payload.files.length > 1 ? 's' : ''}`;
-          el.previewFiles.innerHTML = payload.files
+          el.previewCount.textContent = `${resolved.length} fichier${resolved.length > 1 ? 's' : ''}`;
+          el.previewFiles.innerHTML = warnings.map(w => `
+            <li class="bg-red-500/10 border border-gh-red/40 rounded-lg px-3 py-2 text-[11px] text-red-300 font-medium">
+              ⚠️ ${escapeHtml(w)}
+            </li>
+          `).join('') + resolved
             .map(f => {
               const sizeKb = (new Blob([f.content]).size / 1024).toFixed(2);
+              const badge = f.kind === 'patch'
+                ? `<span class="text-[10px] bg-indigo-500/20 text-indigo-300 px-1.5 py-0.5 rounded font-mono">PATCH (${f.editCount})</span>`
+                : f.kind === 'replace'
+                  ? `<span class="text-[10px] bg-amber-500/20 text-amber-300 px-1.5 py-0.5 rounded font-mono">REMPL.</span>`
+                  : `<span class="text-[10px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">NOUV.</span>`;
               return `
                 <li class="flex items-center justify-between gap-2 bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 text-xs">
-                  <span class="font-mono text-gh-text truncate">${escapeHtml(f.path)}</span>
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${badge}
+                    <span class="font-mono text-gh-text truncate">${escapeHtml(f.path)}</span>
+                  </div>
                   <span class="shrink-0 text-[10px] text-gh-muted font-mono">${sizeKb} Ko</span>
                 </li>
               `;
             })
             .join('');
           el.previewBox.classList.remove('hidden');
-          showToast('Prévisualisation prête.', 'success');
-          return payload;
+          showToast(warnings.length ? 'Prévisualisation prête (avec alerte).' : 'Prévisualisation prête.', warnings.length ? 'info' : 'success');
+          return { message: payload.message, files: resolved };
         } catch (err) {
           el.previewBox.classList.add('hidden');
           addLog('Validation échouée', err.message, 'error');
@@ -1048,7 +1386,7 @@
           return;
         }
 
-        const payload = renderPreview();
+        const payload = await renderPreview();
         if (!payload) return;
 
         state.isBusy = true;
@@ -1164,12 +1502,34 @@
       el.branchSelect.addEventListener('change', () => {
         if (el.branchSelect.value) {
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
+          loadRepoTree(el.repoSelect.value, el.branchSelect.value);
         }
       });
 
+      el.btnRefreshTree.addEventListener('click', () => loadRepoTree(el.repoSelect.value, el.branchSelect.value));
+      el.btnSingleDirUp.addEventListener('click', () => {
+        if (!state.currentDir) return;
+        const idx = state.currentDir.lastIndexOf('/');
+        state.currentDir = idx === -1 ? '' : state.currentDir.slice(0, idx);
+        renderTreeSelect();
+      });
+      el.singleTreeSelect.addEventListener('change', () => {
+        const val = el.singleTreeSelect.value;
+        if (!val) return;
+        if (val.startsWith('dir:')) {
+          state.currentDir = val.slice(4);
+          renderTreeSelect();
+        } else if (val.startsWith('file:')) {
+          el.singlePath.value = val.slice(5);
+        }
+      });
+      el.btnLoadSingleFile.addEventListener('click', loadSingleFileContent);
+
       el.btnExportRepo.addEventListener('click', exportRepository);
+      el.btnExportTree.addEventListener('click', exportTreeOnly);
       el.btnExportFormatMd.addEventListener('click', () => setExportFormat('md'));
       el.btnExportFormatJson.addEventListener('click', () => setExportFormat('json'));
+      el.btnDownloadExport.addEventListener('click', downloadExportFile);
       el.btnCloseExport.addEventListener('click', () => el.exportBox.classList.add('hidden'));
       el.btnCopyExport.addEventListener('click', () => {
         try {
