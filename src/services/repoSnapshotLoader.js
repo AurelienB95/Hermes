@@ -13,6 +13,10 @@ const MAX_TOTAL_CHARS = 180000;
 
 let memorySnapshot = null;
 
+function encodeBranchPath(branch) {
+  return String(branch || '').split('/').map(encodeURIComponent).join('/');
+}
+
 function decodeBase64Utf8(b64) {
   const binary = atob(String(b64 || '').replace(/\s/g, ''));
   const bytes = new Uint8Array(binary.length);
@@ -46,14 +50,17 @@ export async function fetchRepoSnapshot({ owner, repo, branch = 'main', token })
   if (!token) throw new Error('Token GitHub manquant.');
   if (!owner || !repo) throw new Error('Dépôt invalide.');
 
-  const treeData = await ghFetch(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`, token);
+  const treeData = await ghFetch(
+    `/repos/${owner}/${repo}/git/trees/${encodeBranchPath(branch)}?recursive=1`,
+    token,
+  );
   const warnings = [];
   if (treeData?.truncated) {
     warnings.push('Arborescence tronquée par GitHub (truncated: true) : certains fichiers sont absents.');
   }
 
   const candidates = (treeData.tree || [])
-    .filter((item) => item.type === 'blob')
+    .filter((item) => item && item.type === 'blob' && typeof item.path === 'string')
     .filter((item) => !isExcludedSnapshotPath(item.path))
     .filter((item) => (item.size || 0) <= MAX_FILE_BYTES)
     .slice(0, MAX_FILES);
@@ -65,7 +72,8 @@ export async function fetchRepoSnapshot({ owner, repo, branch = 'main', token })
   for (const item of candidates) {
     try {
       const blob = await ghFetch(`/repos/${owner}/${repo}/git/blobs/${item.sha}`, token);
-      const content = decodeBase64Utf8(blob.content);
+      if (blob?.encoding && blob.encoding !== 'base64') continue;
+      const content = decodeBase64Utf8(blob?.content || '');
       if (totalChars + content.length > MAX_TOTAL_CHARS) {
         warnings.push(`Budget contexte atteint (${MAX_TOTAL_CHARS} car.) : arrêt avant ${item.path}.`);
         break;
@@ -102,6 +110,13 @@ export async function hydrateSnapshotFromStore({ owner, repo, branch = 'main' })
     totalChars += (r.content || '').length;
     return { path: r.path, sha: r.sha || '', size: r.size || 0, content: r.content || '' };
   });
-  memorySnapshot = { repo: { owner, name: repo, branch }, files, baseShaMap, totalChars, warnings: [], fetchedAt: stored.meta?.updatedAt || Date.now() };
+  memorySnapshot = {
+    repo: { owner, name: repo, branch },
+    files,
+    baseShaMap,
+    totalChars,
+    warnings: [],
+    fetchedAt: stored.meta?.updatedAt || Date.now(),
+  };
   return memorySnapshot;
 }
