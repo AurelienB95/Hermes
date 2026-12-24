@@ -149,13 +149,18 @@ export function mountSettingsPanel(container, options = {}) {
       modeGrid.append(b);
     }
     gemCard.append(gemHeader, modeGrid);
-    if (draft.geminiMode === 'relay') {
+    if (draft.geminiMode === 'direct') {
+      gemCard.append(
+        makePasswordField({ id: 'settingsGeminiApiKey', label: 'Clé API Gemini (AIza...)', value: draft.geminiApiKey || '', placeholder: 'AIza...', isVisible: showGeminiApiKey, onInput: (v) => { draft.geminiApiKey = v; savedMsg = ''; }, onToggle: () => { showGeminiApiKey = !showGeminiApiKey; render(); } }),
+        createEl('div', 'rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100 leading-relaxed', 'Mode sans serveur (identique à Jarvis) : la clé est stockée dans localStorage sur cet appareil uniquement.'),
+      );
+    } else if (draft.geminiMode === 'relay') {
       const uw = createEl('div', 'space-y-1'), ul = createEl('label', 'block text-xs font-medium text-gh-muted', 'URL du relais Apps Script (relayUrl)'); ul.htmlFor = 'settingsRelayUrl';
       const ui = createEl('input', INPUT_CLASS); ui.id = 'settingsRelayUrl'; ui.type = 'url'; ui.autocomplete = 'off'; ui.placeholder = 'https://script.google.com/macros/s/.../exec'; ui.value = draft.relayUrl || '';
       ui.addEventListener('input', () => { draft.relayUrl = ui.value; savedMsg = ''; });
       uw.append(ul, ui);
       gemCard.append(uw, makePasswordField({ id: 'settingsRelayToken', label: 'Token partagé du relais (HERMES_RELAY_TOKEN)', value: draft.relayToken, placeholder: 'Token défini dans Apps Script', isVisible: showRelayToken, onInput: (v) => { draft.relayToken = v; savedMsg = ''; }, onToggle: () => { showRelayToken = !showRelayToken; render(); } }));
-    } else if (draft.geminiMode === 'server') {
+    } else {
       gemCard.append(createEl('div', 'rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100 leading-relaxed', 'Les appels Atelier et Patch passent par les routes serveur /api/gemini/chat et /api/gemini/patch.'));
     }
     const mw = createEl('div', 'space-y-1'), ml = createEl('label', 'block text-xs font-medium text-gh-muted', 'Modèle Gemini (geminiModel)'); ml.htmlFor = 'settingsGeminiModel';
