@@ -196,6 +196,7 @@ app.use('/src', (req, res, next) => {
   if (!resolved.startsWith(`${srcDir}${path.sep}`)) {
     return res.status(403).end();
   }
+  res.set('Cache-Control', 'no-store');
   res.type('application/javascript; charset=utf-8');
   return res.sendFile(resolved, (err) => {
     if (err) next();
@@ -203,10 +204,12 @@ app.use('/src', (req, res, next) => {
 });
 
 app.get(['/', '/index.html'], (_req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.sendFile(indexPath);
 });
 
 app.use((_req, res) => {
+  res.set('Cache-Control', 'no-store');
   res.sendFile(indexPath);
 });
 
