@@ -1,7 +1,7 @@
 /**
  * Réglages centralisés d'Hermès persistés dans localStorage ("hermes_settings_v1").
- * Persiste GitHub (token PAT + owner/repo/branch par défaut), Gemini (mode relais ou proxy serveur)
- * et les 3 prompts système éditables. Aucune clé API Gemini n'est stockée dans le navigateur.
+ * Persiste GitHub (token PAT + owner/repo/branch par défaut), Gemini (mode direct, relais ou proxy serveur)
+ * et les 3 prompts système éditables.
  */
 
 import { HERMES_SYSTEM_PROMPT } from './geminiPatchContract.js';
@@ -31,7 +31,6 @@ export const DEFAULT_GLOBAL_INSTRUCTIONS = `- Privilégie des modifications mini
 - Ne cible jamais de fichiers sensibles (.env, .git/, clés privées).
 - Préserve les flux existants et propose des commits atomiques sur une branche dédiée hermes/.`;
 
-// Alias de compatibilité
 export const DEFAULT_REFLECTION_SYSTEM_PROMPT = DEFAULT_REFLECTION_PROMPT;
 
 export const DEFAULT_HERMES_SETTINGS = Object.freeze({
@@ -39,7 +38,8 @@ export const DEFAULT_HERMES_SETTINGS = Object.freeze({
   defaultOwner: '',
   defaultRepo: '',
   defaultBranch: '',
-  geminiMode: 'relay',
+  geminiMode: 'direct',
+  geminiApiKey: '',
   relayUrl: '',
   relayToken: '',
   geminiModel: DEFAULT_GEMINI_MODEL,
@@ -49,7 +49,7 @@ export const DEFAULT_HERMES_SETTINGS = Object.freeze({
   globalInstructions: DEFAULT_GLOBAL_INSTRUCTIONS,
 });
 
-const VALID_MODES = new Set(['relay', 'server']);
+const VALID_MODES = new Set(['direct', 'relay', 'server']);
 
 function getStorage() {
   try {
@@ -76,7 +76,7 @@ function splitOwnerRepo(ownerRaw, repoRaw) {
 function normalizeSettings(raw) {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
   const { defaultOwner, defaultRepo } = splitOwnerRepo(obj.defaultOwner, obj.defaultRepo);
-  const geminiMode = VALID_MODES.has(obj.geminiMode) ? obj.geminiMode : 'relay';
+  const geminiMode = VALID_MODES.has(obj.geminiMode) ? obj.geminiMode : 'direct';
   const geminiModel =
     asString(obj.geminiModel).trim() ||
     asString(obj.model).trim() ||
@@ -88,10 +88,11 @@ function normalizeSettings(raw) {
     defaultRepo,
     defaultBranch: asString(obj.defaultBranch).trim(),
     geminiMode,
+    geminiApiKey: asString(obj.geminiApiKey).trim(),
     relayUrl: asString(obj.relayUrl).trim(),
     relayToken: asString(obj.relayToken).trim(),
     geminiModel,
-    model: geminiModel, // alias conservé pour compatibilité
+    model: geminiModel,
     reflectionSystemPrompt:
       asString(obj.reflectionSystemPrompt).trim() || DEFAULT_REFLECTION_PROMPT,
     patchSystemPrompt:
@@ -103,9 +104,6 @@ function normalizeSettings(raw) {
   };
 }
 
-/**
- * Lit les réglages Hermès depuis localStorage (avec migration des anciennes clés).
- */
 export function readHermesSettings() {
   const storage = getStorage();
   if (!storage) {
@@ -135,16 +133,13 @@ export function readHermesSettings() {
     defaultRepo: legacyRepo,
     defaultBranch: legacyBranch,
     geminiMode: legacyGemini.mode,
+    geminiApiKey: legacyGemini.geminiApiKey || '',
     relayUrl: legacyGemini.relayUrl,
     relayToken: legacyGemini.relayToken,
     geminiModel: legacyGemini.model,
   });
 }
 
-/**
- * Fusionne et sauvegarde tous les réglages Hermès dans localStorage.
- * Synchronise également les clés héritées utilisées par Patch chirurgical.
- */
 export function saveHermesSettings(partial = {}) {
   const current = readHermesSettings();
   const next = partial && typeof partial === 'object' ? partial : {};
@@ -180,6 +175,7 @@ export function saveHermesSettings(partial = {}) {
 
     saveHermesGeminiConfig({
       mode: merged.geminiMode,
+      geminiApiKey: merged.geminiApiKey,
       relayUrl: merged.relayUrl,
       relayToken: merged.relayToken,
       model: merged.geminiModel,
@@ -189,9 +185,6 @@ export function saveHermesSettings(partial = {}) {
   return merged;
 }
 
-/**
- * Réinitialise un champ de prompt précis ou l'ensemble des prompts aux valeurs par défaut.
- */
 export function resetHermesPrompts(field = null) {
   if (field === 'reflectionSystemPrompt') {
     return saveHermesSettings({ reflectionSystemPrompt: DEFAULT_REFLECTION_PROMPT });
@@ -209,9 +202,6 @@ export function resetHermesPrompts(field = null) {
   });
 }
 
-/**
- * Compose un prompt système final en combinant le prompt spécifique et les consignes globales.
- */
 export function composeSystemPrompt(basePrompt, globalInstructions) {
   const base = typeof basePrompt === 'string' ? basePrompt.trim() : '';
   const global = typeof globalInstructions === 'string' ? globalInstructions.trim() : '';
