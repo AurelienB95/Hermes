@@ -194,6 +194,9 @@
           </span>
         </div>
       </section>
+
+      <!-- Panneau Paramètres (dépôt par défaut, connexion Gemini & prompts éditables) -->
+      <div id="settingsPanelMount"></div>
     </div>
 
     <!-- VUE COMMIT -->
@@ -591,141 +594,161 @@
         </div>
       </section>
     </div>
-    <!-- VUE PATCH IA (DRY-RUN & COMMIT ATOMIQUE) -->
-    <div id="viewPatch" class="hidden space-y-5">
-      <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+    <!-- ONGLET 1 : ATELIER (Récupération + Chat + Commit validé) -->
+    <div id="viewAtelier" class="space-y-5">
+      <!-- 1. Contexte dépôt / branche & snapshot -->
+      <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-3.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-sm font-semibold text-white">Proposition de patch (Dry-run)</h2>
-            <p class="text-[11px] text-gh-muted mt-0.5">Charge le contexte avec SHA, génère ou valide un JSON, puis confirme sur une branche dédiée.</p>
+            <h2 class="text-sm font-semibold text-white">Atelier — Analyse &amp; Évolution</h2>
+            <p class="text-[11px] text-gh-muted mt-0.5">Charge le code utile du dépôt, discute avec Gemini, puis prépare un commit atomique sur une branche <code class="bg-gh-bg px-1 rounded">hermes/...</code>.</p>
           </div>
-          <span id="patchRepoBadge" class="text-[11px] font-mono text-gh-muted bg-gh-bg border border-gh-border px-2.5 py-1 rounded-lg">Aucun dépôt</span>
-        </div>
-
-        <!-- 1. Contexte multi-fichiers -->
-        <div class="space-y-2">
-          <label for="patchContextPaths" class="block text-xs font-medium text-gh-muted">
-            Chemins à charger (un par ligne ou séparés par des virgules)
-          </label>
-          <textarea
-            id="patchContextPaths"
-            rows="2"
-            spellcheck="false"
-            placeholder="ex: README.md, src/app.js"
-            class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-          ></textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              id="btnLoadPatchContext"
-              type="button"
-              class="inline-flex items-center gap-1.5 bg-gh-subtle hover:bg-gh-border text-gh-text border border-gh-border text-xs font-medium px-3 py-2 rounded-xl transition active:scale-95"
-            >
-              <span>Charger contexte &amp; SHA</span>
-            </button>
-            <span id="patchContextStatus" class="text-[11px] text-gh-muted font-mono">0 fichier chargé</span>
-          </div>
-        </div>
-
-        <!-- 2. Demande + relais Apps Script (optionnel) -->
-        <div class="space-y-2 pt-3 border-t border-gh-border/70">
-          <label for="patchUserIntent" class="block text-xs font-medium text-gh-muted">Intention de modification</label>
-          <textarea
-            id="patchUserIntent"
-            rows="2"
-            placeholder="ex: Ajoute une note de test dans notes/test.md"
-            class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-          ></textarea>
-
-          <details class="rounded-xl border border-gh-border bg-gh-bg/60 p-3">
-            <summary class="text-xs font-medium text-gh-muted cursor-pointer select-none">Relais Google Apps Script (optionnel)</summary>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3">
-              <input
-                id="patchRelayUrl"
-                type="url"
-                autocomplete="off"
-                placeholder="https://script.google.com/macros/s/.../exec"
-                class="w-full bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-              />
-              <input
-                id="patchRelayToken"
-                type="password"
-                autocomplete="off"
-                placeholder="Token relais (HERMES_RELAY_TOKEN)"
-                class="w-full bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-              />
-            </div>
-          </details>
-
           <button
-            id="btnRequestGeminiPatch"
+            id="btnAtelierGoSettings"
             type="button"
-            class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition active:scale-95"
+            class="text-[11px] font-medium text-indigo-300 hover:underline px-2 py-1 rounded-lg hover:bg-indigo-500/10 transition"
           >
-            <span>Proposer un patch via relais</span>
+            Paramètres
           </button>
         </div>
 
-        <!-- 3. Collage manuel JSON pour dry-run direct -->
-        <details class="rounded-xl border border-gh-border bg-gh-bg/60 p-3">
-          <summary class="text-xs font-medium text-gh-muted cursor-pointer select-none">Coller un JSON de patch manuellement (dry-run)</summary>
-          <div class="space-y-2 mt-3">
-            <textarea
-              id="patchManualJson"
-              rows="6"
-              spellcheck="false"
-              placeholder='{"repo":{"owner":"...","name":"...","base_branch":"main","target_branch":"hermes/test"},"commit_message":"chore: test","summary":["..."],"changes":[{"path":"notes/test.md","action":"upsert","content":"hello"}],"risks":[],"tests_to_run":[]}'
-              class="w-full bg-gh-canvas border border-gh-border rounded-lg p-2.5 text-[11px] font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
-            ></textarea>
-            <button
-              id="btnValidateManualPatch"
-              type="button"
-              class="inline-flex items-center gap-1.5 bg-gh-subtle hover:bg-gh-border text-white border border-gh-border text-xs font-medium px-3 py-2 rounded-xl transition active:scale-95"
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label for="atelierRepoSelect" class="block text-[11px] font-medium text-gh-muted mb-1">Dépôt</label>
+            <select
+              id="atelierRepoSelect"
+              class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
             >
-              Valider &amp; Prévisualiser
-            </button>
+              <option value="">— Connectez-vous dans Paramètres —</option>
+            </select>
           </div>
-        </details>
+          <div>
+            <label for="atelierBranchSelect" class="block text-[11px] font-medium text-gh-muted mb-1">Branche</label>
+            <select
+              id="atelierBranchSelect"
+              class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+            >
+              <option value="">— Branche —</option>
+            </select>
+          </div>
+        </div>
 
-        <div id="patchErrorsBox" class="hidden rounded-xl border border-gh-red/50 bg-red-950/60 p-3 text-xs text-red-200 whitespace-pre-wrap break-words"></div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button
+            id="btnAtelierFetchCode"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 text-white text-xs font-semibold px-4 py-2 rounded-xl transition active:scale-95"
+          >
+            <span>Récupérer le code</span>
+          </button>
+          <button
+            id="btnAtelierClearCache"
+            type="button"
+            class="inline-flex items-center gap-1.5 bg-gh-subtle hover:bg-gh-border text-gh-muted hover:text-white border border-gh-border text-xs font-medium px-3 py-2 rounded-xl transition"
+          >
+            Vider le cache
+          </button>
+          <span id="atelierCacheStats" class="text-[11px] font-mono text-gh-muted ml-auto">Aucun code chargé</span>
+        </div>
+
+        <div id="atelierWarningsBox" class="hidden rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200 whitespace-pre-wrap"></div>
       </section>
 
-      <!-- Montage du composant PatchPreviewPanel -->
+      <!-- 2. Chat libre Markdown avec Gemini -->
+      <section class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-sm font-semibold text-white">Discussion &amp; Audit (Markdown)</h3>
+          <button
+            id="btnAtelierResetChat"
+            type="button"
+            class="text-[11px] text-gh-muted hover:text-white px-2 py-1 rounded-lg hover:bg-gh-subtle transition"
+          >
+            Nouveau fil
+          </button>
+        </div>
+
+        <div
+          id="atelierChatMessages"
+          class="space-y-2.5 max-h-80 min-h-[140px] overflow-y-auto custom-scroll bg-gh-bg border border-gh-border rounded-xl p-3"
+        >
+          <p class="text-xs text-gh-muted italic">Chargez un dépôt puis décrivez ce que vous souhaitez analyser ou modifier.</p>
+        </div>
+
+        <div class="space-y-2">
+          <textarea
+            id="atelierChatInput"
+            rows="3"
+            placeholder="Posez une question sur le code ou décrivez l'évolution souhaitée..."
+            class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2.5 text-xs sm:text-sm text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 resize-y"
+          ></textarea>
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              id="btnAtelierSendChat"
+              type="button"
+              class="inline-flex items-center gap-1.5 bg-gh-subtle hover:bg-gh-border disabled:opacity-60 text-white border border-gh-border text-xs font-semibold px-4 py-2.5 rounded-xl transition active:scale-95"
+            >
+              Envoyer
+            </button>
+            <button
+              id="btnAtelierProposePatch"
+              type="button"
+              class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 bg-gh-green hover:bg-gh-greenHover disabled:opacity-60 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition active:scale-95"
+            >
+              Proposer le patch &amp; Préparer le commit
+            </button>
+          </div>
+        </div>
+
+        <div id="atelierErrorBox" class="hidden rounded-xl border border-gh-red/50 bg-red-950/60 p-3 text-xs text-red-200 space-y-2">
+          <p id="atelierErrorText" class="whitespace-pre-wrap break-words"></p>
+          <button
+            id="btnAtelierErrorSettings"
+            type="button"
+            class="hidden text-xs font-semibold text-indigo-300 hover:underline"
+          >
+            Ouvrir l’onglet Paramètres →
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Carte de validation dry-run & Valider & Commit -->
       <div id="patchPreviewMount"></div>
     </div>
   </main>
 
-  <!-- Navigation en bas de page (Commit / Patch IA / API) -->
+  <!-- Navigation en bas de page (Atelier / Patch chirurgical / Paramètres) -->
   <nav class="fixed bottom-0 inset-x-0 z-40 bg-gh-canvas/95 backdrop-blur-md border-t border-gh-border">
     <div class="max-w-3xl mx-auto flex">
       <button
+        id="navAtelier"
+        type="button"
+        class="flex-1 py-3 px-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition"
+      >
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+        <span>Atelier</span>
+      </button>
+      <button
         id="navCommit"
         type="button"
-        class="flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition"
+        class="flex-1 py-3 px-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
         </svg>
-        <span>Commit</span>
-      </button>
-      <button
-        id="navPatch"
-        type="button"
-        class="flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition"
-      >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-        </svg>
-        <span>Patch IA</span>
+        <span>Patch chirurgical</span>
       </button>
       <button
         id="navSettings"
         type="button"
-        class="flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition"
+        class="flex-1 py-3 px-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
-        <span>API</span>
+        <span>Paramètres</span>
       </button>
     </div>
   </nav>
@@ -761,11 +784,11 @@
       // RÉFÉRENCES DOM
       // ============================================================
       const el = {
+        navAtelier: document.getElementById('navAtelier'),
         navCommit: document.getElementById('navCommit'),
-        navPatch: document.getElementById('navPatch'),
         navSettings: document.getElementById('navSettings'),
+        viewAtelier: document.getElementById('viewAtelier'),
         viewCommit: document.getElementById('viewCommit'),
-        viewPatch: document.getElementById('viewPatch'),
         viewSettings: document.getElementById('viewSettings'),
 
         headerUserBadge: document.getElementById('headerUserBadge'),
@@ -844,31 +867,31 @@
         toast: document.getElementById('toast')
       };
 
+      const selectionListeners = new Set();
+      function emitSelection() {
+        selectionListeners.forEach((fn) => {
+          try { fn(); } catch { /* noop */ }
+        });
+      }
+
       // ============================================================
-      // NAVIGATION VUES (Commit / API)
+      // NAVIGATION VUES (Atelier / Patch chirurgical / Paramètres)
       // ============================================================
       function switchView(view) {
         state.view = view;
+        const isAtelier = view === 'atelier';
         const isCommit = view === 'commit';
-        const isPatch = view === 'patch';
         const isSettings = view === 'settings';
+        el.viewAtelier.classList.toggle('hidden', !isAtelier);
         el.viewCommit.classList.toggle('hidden', !isCommit);
-        el.viewPatch.classList.toggle('hidden', !isPatch);
         el.viewSettings.classList.toggle('hidden', !isSettings);
 
-        const activeCls = 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition';
-        const idleCls = 'flex-1 py-3 px-4 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition';
+        const activeCls = 'flex-1 py-3 px-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-indigo-400 text-white transition';
+        const idleCls = 'flex-1 py-3 px-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold border-t-2 border-transparent text-gh-muted hover:text-white transition';
+        el.navAtelier.className = isAtelier ? activeCls : idleCls;
         el.navCommit.className = isCommit ? activeCls : idleCls;
-        el.navPatch.className = isPatch ? activeCls : idleCls;
         el.navSettings.className = isSettings ? activeCls : idleCls;
-        if (isPatch) {
-          const badge = document.getElementById('patchRepoBadge');
-          if (badge) {
-            const r = el.repoSelect.value;
-            const b = el.branchSelect.value;
-            badge.textContent = r && b ? `${r}@${b}` : 'Aucun dépôt';
-          }
-        }
+        if (isAtelier) emitSelection();
       }
 
       function toBase64Utf8(str) {
@@ -1042,6 +1065,7 @@
 
         addLog('Déconnecté', 'Le token local a été effacé.', 'info');
         showToast('Token effacé et déconnecté.', 'info');
+        emitSelection();
       }
 
       // ============================================================
@@ -1055,15 +1079,22 @@
           el.repoCount.textContent = repos.length;
           renderRepoOptions(repos);
 
-          // Restaure le dernier dépôt utilisé si présent
-          const lastRepo = localStorage.getItem(STORAGE_KEY_LAST_REPO);
-          if (lastRepo && repos.some(r => r.full_name === lastRepo)) {
-            el.repoSelect.value = lastRepo;
-            await loadBranches(lastRepo);
+          // Restaure le dépôt par défaut (Paramètres) ou le dernier dépôt utilisé
+          let preferredRepo = localStorage.getItem(STORAGE_KEY_LAST_REPO);
+          try {
+            const cfg = JSON.parse(localStorage.getItem('hermes_settings_v1') || '{}');
+            if (cfg && typeof cfg.defaultRepo === 'string' && cfg.defaultRepo.trim()) {
+              preferredRepo = cfg.defaultRepo.trim();
+            }
+          } catch { /* ignore */ }
+          if (preferredRepo && repos.some(r => r.full_name === preferredRepo)) {
+            el.repoSelect.value = preferredRepo;
+            await loadBranches(preferredRepo);
           } else if (repos.length > 0) {
             el.repoSelect.value = repos[0].full_name;
             await loadBranches(repos[0].full_name);
           }
+          emitSelection();
         } catch (err) {
           el.repoSelect.innerHTML = '<option value="">Erreur de chargement</option>';
           addLog('Impossible de charger les dépôts', err.message, 'error');
@@ -1867,8 +1898,8 @@
       // ============================================================
       // ÉVÉNEMENTS UI
       // ============================================================
+      el.navAtelier.addEventListener('click', () => switchView('atelier'));
       el.navCommit.addEventListener('click', () => switchView('commit'));
-      el.navPatch.addEventListener('click', () => switchView('patch'));
       el.navSettings.addEventListener('click', () => switchView('settings'));
 
       el.btnToggleToken.addEventListener('click', () => {
@@ -1891,12 +1922,16 @@
           loadBranches(filtered[0].full_name);
         }
       });
-      el.repoSelect.addEventListener('change', () => loadBranches(el.repoSelect.value));
+      el.repoSelect.addEventListener('change', async () => {
+        await loadBranches(el.repoSelect.value);
+        emitSelection();
+      });
       el.branchSelect.addEventListener('change', () => {
         if (el.branchSelect.value) {
           localStorage.setItem(STORAGE_KEY_LAST_BRANCH, el.branchSelect.value);
           loadRepoTree(el.repoSelect.value, el.branchSelect.value);
           loadActionsRuns(el.repoSelect.value, el.branchSelect.value);
+          emitSelection();
         }
       });
 
@@ -2019,197 +2054,462 @@
         el.tokenInput.value = savedToken;
         connectGitHub(savedToken);
       }
-      switchView('commit');
-      // Expose l'accès lecture seule au token & contexte sélectionné pour le module Patch IA
+      switchView('atelier');
+      // Pont partagé avec les modules ES (Atelier & Paramètres)
       window.__hermesBridge = {
         getToken: () => state.token,
+        getRepos: () => state.repos,
+        getBranches: () => state.branches,
         getSelectedRepo: () => {
           const full = el.repoSelect.value || '';
           const [owner, name] = full.split('/');
           return owner && name ? { owner, name, branch: el.branchSelect.value || 'main' } : null;
         },
+        selectRepo: async (fullName) => {
+          if (!fullName || fullName === el.repoSelect.value) return;
+          el.repoSelect.value = fullName;
+          await loadBranches(fullName);
+          emitSelection();
+        },
+        selectBranch: (branch) => {
+          if (!branch) return;
+          el.branchSelect.value = branch;
+          localStorage.setItem(STORAGE_KEY_LAST_BRANCH, branch);
+          loadRepoTree(el.repoSelect.value, branch);
+          loadActionsRuns(el.repoSelect.value, branch);
+          emitSelection();
+        },
+        subscribeSelection: (fn) => {
+          selectionListeners.add(fn);
+          return () => selectionListeners.delete(fn);
+        },
+        switchView,
         notify: showToast,
         log: addLog,
       };
     })();
   </script>
 
-  <!-- Câblage modulaire Patch IA (Dry-run & commit atomique sur branche dédiée) -->
+  <!-- Câblage modulaire : Atelier (Snapshot + Chat + Patch atomique) & Paramètres -->
   <script type="module">
-    import { validatePatchPayload } from '/src/services/geminiPatchContract.js';
-    import { fetchRepoContext, buildGeminiContextPayload } from '/src/services/githubContextLoader.js';
-    import { requestGeminiPatch } from '/src/services/geminiPatchClient.js';
+    import { buildGeminiContextPayload } from '/src/services/githubContextLoader.js';
+    import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from '/src/services/repoSnapshotLoader.js';
+    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from '/src/services/geminiPatchClient.js';
+    import { readHermesSettings, composeSystemPrompt } from '/src/services/hermesSettings.js';
+    import { mountSettingsPanel } from '/src/components/SettingsPanel.js';
     import { mountPatchPreviewPanel } from '/src/components/PatchPreviewPanel.js';
 
-    const STORAGE_RELAY_URL = 'hermes_relay_url';
-    const STORAGE_RELAY_TOKEN = 'hermes_relay_token';
-
-    const patchState = {
-      files: [],
-      baseShaMap: {},
-      repo: null,
+    const bridge = window.__hermesBridge;
+    const atelierState = {
+      snapshot: readSnapshotCache(),
+      messages: [],
+      isBusy: false,
     };
 
-    const pathsEl = document.getElementById('patchContextPaths');
-    const statusEl = document.getElementById('patchContextStatus');
-    const intentEl = document.getElementById('patchUserIntent');
-    const relayUrlEl = document.getElementById('patchRelayUrl');
-    const relayTokenEl = document.getElementById('patchRelayToken');
-    const manualJsonEl = document.getElementById('patchManualJson');
-    const errorsEl = document.getElementById('patchErrorsBox');
-    const loadBtn = document.getElementById('btnLoadPatchContext');
-    const requestBtn = document.getElementById('btnRequestGeminiPatch');
-    const validateBtn = document.getElementById('btnValidateManualPatch');
-    const mountEl = document.getElementById('patchPreviewMount');
+    const repoSelectEl = document.getElementById('atelierRepoSelect');
+    const branchSelectEl = document.getElementById('atelierBranchSelect');
+    const fetchCodeBtn = document.getElementById('btnAtelierFetchCode');
+    const clearCacheBtn = document.getElementById('btnAtelierClearCache');
+    const cacheStatsEl = document.getElementById('atelierCacheStats');
+    const warningsEl = document.getElementById('atelierWarningsBox');
+    const chatBoxEl = document.getElementById('atelierChatMessages');
+    const chatInputEl = document.getElementById('atelierChatInput');
+    const sendChatBtn = document.getElementById('btnAtelierSendChat');
+    const proposePatchBtn = document.getElementById('btnAtelierProposePatch');
+    const resetChatBtn = document.getElementById('btnAtelierResetChat');
+    const errorBoxEl = document.getElementById('atelierErrorBox');
+    const errorTextEl = document.getElementById('atelierErrorText');
+    const errorSettingsBtn = document.getElementById('btnAtelierErrorSettings');
+    const goSettingsBtn = document.getElementById('btnAtelierGoSettings');
+    const settingsMountEl = document.getElementById('settingsPanelMount');
+    const previewMountEl = document.getElementById('patchPreviewMount');
 
-    relayUrlEl.value = localStorage.getItem(STORAGE_RELAY_URL) || '';
-    relayTokenEl.value = localStorage.getItem(STORAGE_RELAY_TOKEN) || '';
-    relayUrlEl.addEventListener('change', () => localStorage.setItem(STORAGE_RELAY_URL, relayUrlEl.value.trim()));
-    relayTokenEl.addEventListener('change', () => localStorage.setItem(STORAGE_RELAY_TOKEN, relayTokenEl.value.trim()));
-
-    const previewPanel = mountPatchPreviewPanel(mountEl, {
-      getToken: () => window.__hermesBridge?.getToken?.() || '',
-      onCommitSuccess: (res) => {
-        window.__hermesBridge?.log?.(
-          `Patch atomique poussé (${res.branch})`,
-          `${res.commitSha.slice(0, 7)}`,
-          'success',
-          res.commitUrl,
-        );
-        window.__hermesBridge?.notify?.(`Commit poussé sur ${res.branch} !`, 'success');
-      },
-      onCommitError: (err) => {
-        window.__hermesBridge?.log?.('Échec patch atomique', err.message, 'error');
-        window.__hermesBridge?.notify?.(err.message, 'error');
+    mountSettingsPanel(settingsMountEl, {
+      onSave: () => {
+        bridge?.notify?.('Paramètres enregistrés.', 'success');
       },
     });
 
-    function showPatchErrors(errors) {
-      if (!errors || !errors.length) {
-        errorsEl.classList.add('hidden');
-        errorsEl.textContent = '';
+    const previewPanel = mountPatchPreviewPanel(previewMountEl, {
+      getToken: () => bridge?.getToken?.() || '',
+      onCommitSuccess: (res) => {
+        bridge?.log?.(`Commit Atelier poussé (${res.branch})`, res.commitSha.slice(0, 7), 'success', res.commitUrl);
+        bridge?.notify?.(`Commit atomique poussé sur ${res.branch} !`, 'success');
+      },
+      onCommitError: (err) => {
+        bridge?.log?.('Échec commit Atelier', err.message, 'error');
+        bridge?.notify?.(err.message, 'error');
+      },
+    });
+
+    function showAtelierError(message, suggestSettings = false) {
+      if (!message) {
+        errorBoxEl.classList.add('hidden');
+        errorTextEl.textContent = '';
+        errorSettingsBtn.classList.add('hidden');
         return;
       }
-      errorsEl.textContent = errors.join('\n');
-      errorsEl.classList.remove('hidden');
+      errorTextEl.textContent = message;
+      errorSettingsBtn.classList.toggle('hidden', !suggestSettings);
+      errorBoxEl.classList.remove('hidden');
     }
 
-    function parsePaths(raw) {
-      return raw
-        .split(/[\n,]+/)
-        .map((p) => p.trim())
-        .filter(Boolean);
+    function updateCacheStats() {
+      const snap = atelierState.snapshot;
+      if (!snap || !snap.files) {
+        cacheStatsEl.textContent = 'Aucun code chargé';
+        warningsEl.classList.add('hidden');
+        warningsEl.textContent = '';
+        return;
+      }
+      const okCount = snap.files.filter((f) => !f.error).length;
+      const kb = ((snap.totalChars || 0) / 1024).toFixed(1);
+      cacheStatsEl.textContent = `${okCount} fich. • ${kb} Ko (${snap.repo?.name || ''})`;
+      if (Array.isArray(snap.warnings) && snap.warnings.length > 0) {
+        warningsEl.textContent = snap.warnings.join('\n');
+        warningsEl.classList.remove('hidden');
+      } else {
+        warningsEl.classList.add('hidden');
+        warningsEl.textContent = '';
+      }
     }
 
-    loadBtn.addEventListener('click', async () => {
-      showPatchErrors([]);
-      const selected = window.__hermesBridge?.getSelectedRepo?.();
+    function syncSelectors() {
+      const repos = bridge?.getRepos?.() || [];
+      const branches = bridge?.getBranches?.() || [];
+      const selected = bridge?.getSelectedRepo?.();
+      const selectedFull = selected ? `${selected.owner}/${selected.name}` : '';
+
+      repoSelectEl.innerHTML = '';
+      if (!repos.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = bridge?.getToken?.() ? 'Aucun dépôt trouvé' : '— Connectez-vous dans Paramètres —';
+        repoSelectEl.appendChild(opt);
+      } else {
+        for (const r of repos) {
+          const opt = document.createElement('option');
+          opt.value = r.full_name;
+          opt.textContent = `${r.full_name}${r.private ? ' (privé)' : ''}`;
+          if (r.full_name === selectedFull) opt.selected = true;
+          repoSelectEl.appendChild(opt);
+        }
+      }
+
+      branchSelectEl.innerHTML = '';
+      if (!branches.length) {
+        const opt = document.createElement('option');
+        opt.value = selected?.branch || '';
+        opt.textContent = selected?.branch || '— Branche —';
+        branchSelectEl.appendChild(opt);
+      } else {
+        for (const b of branches) {
+          const opt = document.createElement('option');
+          opt.value = b.name;
+          opt.textContent = b.name;
+          if (b.name === selected?.branch) opt.selected = true;
+          branchSelectEl.appendChild(opt);
+        }
+      }
+    }
+
+    function appendInlineMarkdown(parent, text) {
+      const tokens = String(text || '').split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+      for (const tok of tokens) {
+        if (!tok) continue;
+        if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+          const strong = document.createElement('strong');
+          strong.className = 'font-semibold text-white';
+          strong.textContent = tok.slice(2, -2);
+          parent.appendChild(strong);
+        } else if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
+          const code = document.createElement('code');
+          code.className = 'font-mono text-[11px] bg-gh-canvas border border-gh-border px-1 py-0.5 rounded text-indigo-200';
+          code.textContent = tok.slice(1, -1);
+          parent.appendChild(code);
+        } else {
+          parent.appendChild(document.createTextNode(tok));
+        }
+      }
+    }
+
+    function renderSafeMarkdown(container, markdown) {
+      const parts = String(markdown || '').split(/(```[\s\S]*?```)/g);
+      for (const part of parts) {
+        if (!part) continue;
+        if (part.startsWith('```') && part.endsWith('```')) {
+          const inner = part.slice(3, -3).replace(/^[a-zA-Z0-9_+-]*\n/, '');
+          const pre = document.createElement('pre');
+          pre.className = 'my-2 p-2.5 rounded-lg bg-gh-canvas border border-gh-border overflow-x-auto text-[11px] font-mono text-gh-text whitespace-pre';
+          const code = document.createElement('code');
+          code.textContent = inner;
+          pre.appendChild(code);
+          container.appendChild(pre);
+          continue;
+        }
+        const lines = part.split('\n');
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          if (/^#{1,3}\s+/.test(trimmed)) {
+            const h = document.createElement('p');
+            h.className = 'font-semibold text-white mt-2 mb-0.5';
+            appendInlineMarkdown(h, trimmed.replace(/^#{1,3}\s+/, ''));
+            container.appendChild(h);
+          } else if (/^[-*]\s+/.test(trimmed)) {
+            const li = document.createElement('div');
+            li.className = 'pl-3 flex gap-1.5 leading-relaxed';
+            li.appendChild(document.createTextNode('•'));
+            const span = document.createElement('span');
+            appendInlineMarkdown(span, trimmed.replace(/^[-*]\s+/, ''));
+            li.appendChild(span);
+            container.appendChild(li);
+          } else {
+            const p = document.createElement('p');
+            p.className = 'leading-relaxed';
+            appendInlineMarkdown(p, trimmed);
+            container.appendChild(p);
+          }
+        }
+      }
+    }
+
+    function renderChat() {
+      chatBoxEl.innerHTML = '';
+      if (!atelierState.messages.length) {
+        const placeholder = document.createElement('p');
+        placeholder.className = 'text-xs text-gh-muted italic';
+        placeholder.textContent = 'Chargez un dépôt puis décrivez ce que vous souhaitez analyser ou modifier.';
+        chatBoxEl.appendChild(placeholder);
+        return;
+      }
+
+      for (const msg of atelierState.messages) {
+        const isUser = msg.role === 'user';
+        const bubble = document.createElement('div');
+        bubble.className = isUser
+          ? 'ml-6 rounded-xl bg-indigo-600/20 border border-indigo-500/40 px-3 py-2 text-xs text-indigo-50 space-y-1'
+          : 'mr-6 rounded-xl bg-gh-canvas border border-gh-border px-3 py-2 text-xs text-gh-text space-y-1';
+        const roleLabel = document.createElement('div');
+        roleLabel.className = 'text-[10px] font-semibold uppercase tracking-wide ' + (isUser ? 'text-indigo-300' : 'text-emerald-300');
+        roleLabel.textContent = isUser ? 'Vous' : 'Hermès';
+        bubble.appendChild(roleLabel);
+
+        const body = document.createElement('div');
+        body.className = 'space-y-1 break-words';
+        if (isUser) {
+          body.className += ' whitespace-pre-wrap';
+          body.textContent = msg.text;
+        } else {
+          renderSafeMarkdown(body, msg.text);
+        }
+        bubble.appendChild(body);
+        chatBoxEl.appendChild(bubble);
+      }
+      chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+    }
+
+    function setBusy(busy) {
+      atelierState.isBusy = busy;
+      sendChatBtn.disabled = busy;
+      proposePatchBtn.disabled = busy;
+      fetchCodeBtn.disabled = busy;
+    }
+
+    function buildConversationContext(settings, latestIntent = '') {
+      const snap = atelierState.snapshot;
+      const selected = bridge?.getSelectedRepo?.();
+      const repoInfo = snap?.repo || (selected ? { owner: selected.owner, name: selected.name, branch: selected.branch } : { owner: '', name: '', branch: 'main' });
+
+      const transcript = atelierState.messages
+        .map((m) => `[${m.role === 'model' ? 'Assistant' : 'Utilisateur'}]\n${m.text}`)
+        .join('\n\n');
+
+      const userIntent = latestIntent
+        ? `${transcript ? `${transcript}\n\n` : ''}[Demande finale]\n${latestIntent}`
+        : transcript || 'Propose le patch convenu à partir du contexte fourni.';
+
+      return buildGeminiContextPayload({
+        repo: repoInfo,
+        branch: repoInfo.branch,
+        userIntent,
+        files: snap?.files || [],
+      });
+    }
+
+    goSettingsBtn.addEventListener('click', () => bridge?.switchView?.('settings'));
+    errorSettingsBtn.addEventListener('click', () => bridge?.switchView?.('settings'));
+
+    repoSelectEl.addEventListener('change', () => {
+      bridge?.selectRepo?.(repoSelectEl.value);
+    });
+    branchSelectEl.addEventListener('change', () => {
+      bridge?.selectBranch?.(branchSelectEl.value);
+    });
+
+    fetchCodeBtn.addEventListener('click', async () => {
+      showAtelierError('');
+      const token = bridge?.getToken?.() || '';
+      if (!token) {
+        showAtelierError('Token GitHub manquant. Configurez-le dans l’onglet Paramètres.', true);
+        return;
+      }
+      const selected = bridge?.getSelectedRepo?.();
       if (!selected) {
-        showPatchErrors(['Sélectionnez d’abord un dépôt et une branche dans l’onglet Commit.']);
+        showAtelierError('Sélectionnez un dépôt et une branche avant de récupérer le code.');
         return;
       }
-      const paths = parsePaths(pathsEl.value);
-      if (!paths.length) {
-        showPatchErrors(['Indiquez au moins un chemin de fichier à charger.']);
-        return;
-      }
-      loadBtn.disabled = true;
-      loadBtn.textContent = 'Chargement...';
+
+      setBusy(true);
+      fetchCodeBtn.textContent = 'Récupération...';
       try {
-        const ctx = await fetchRepoContext({
+        const snapshot = await fetchRepoSnapshot({
           owner: selected.owner,
           repo: selected.name,
           branch: selected.branch,
-          paths,
-          token: window.__hermesBridge?.getToken?.(),
+          token,
         });
-        patchState.repo = ctx.repo;
-        patchState.files = ctx.files;
-        patchState.baseShaMap = ctx.baseShaMap;
-
-        const okCount = ctx.files.filter((f) => !f.error).length;
-        const errFiles = ctx.files.filter((f) => f.error).map((f) => `${f.path}: ${f.error}`);
-        statusEl.textContent = `${okCount}/${ctx.files.length} fichier(s) lu(s)`;
-        if (errFiles.length) showPatchErrors(errFiles);
-        window.__hermesBridge?.notify?.(`Contexte chargé (${okCount} SHA).`, 'success');
+        atelierState.snapshot = snapshot;
+        updateCacheStats();
+        bridge?.notify?.(`Contexte chargé (${Object.keys(snapshot.baseShaMap).length} SHA).`, 'success');
       } catch (err) {
-        showPatchErrors([err.message || String(err)]);
+        showAtelierError(err.message || String(err), /401|403|token/i.test(err.message || ''));
       } finally {
-        loadBtn.disabled = false;
-        loadBtn.textContent = 'Charger contexte & SHA';
+        setBusy(false);
+        fetchCodeBtn.textContent = 'Récupérer le code';
       }
     });
 
-    requestBtn.addEventListener('click', async () => {
-      showPatchErrors([]);
-      const selected = window.__hermesBridge?.getSelectedRepo?.();
-      const userIntent = intentEl.value.trim();
-      if (!selected) {
-        showPatchErrors(['Sélectionnez un dépôt et une branche dans l’onglet Commit.']);
-        return;
-      }
-      if (!userIntent) {
-        showPatchErrors(['Décrivez la modification souhaitée.']);
-        return;
-      }
-      const relayUrl = relayUrlEl.value.trim();
-      const relayToken = relayTokenEl.value.trim();
-      localStorage.setItem(STORAGE_RELAY_URL, relayUrl);
-      localStorage.setItem(STORAGE_RELAY_TOKEN, relayToken);
+    clearCacheBtn.addEventListener('click', () => {
+      clearSnapshotCache();
+      atelierState.snapshot = null;
+      previewPanel.clear();
+      updateCacheStats();
+      showAtelierError('');
+      bridge?.notify?.('Cache de contexte vidé.', 'info');
+    });
 
-      const contextPayload = buildGeminiContextPayload({
-        repo: patchState.repo || { owner: selected.owner, name: selected.name, branch: selected.branch },
-        branch: selected.branch,
-        userIntent,
-        files: patchState.files,
+    resetChatBtn.addEventListener('click', () => {
+      atelierState.messages = [];
+      previewPanel.clear();
+      renderChat();
+      showAtelierError('');
+    });
+
+    sendChatBtn.addEventListener('click', async () => {
+      showAtelierError('');
+      const text = chatInputEl.value.trim();
+      if (!text) return;
+
+      const settings = readHermesSettings();
+      if (settings.geminiMode === 'relay' && (!settings.relayUrl || !settings.relayToken)) {
+        showAtelierError('Relais Apps Script non configuré (relayUrl / relayToken manquants).', true);
+        return;
+      }
+
+      const isFirstTurn = atelierState.messages.length === 0;
+      atelierState.messages.push({ role: 'user', text });
+      chatInputEl.value = '';
+      renderChat();
+
+      const outbound = atelierState.messages.map((m, idx) => {
+        if (idx === 0 && isFirstTurn && atelierState.snapshot) {
+          const contextBlock = buildGeminiContextPayload({
+            repo: atelierState.snapshot.repo,
+            branch: atelierState.snapshot.repo.branch,
+            userIntent: m.text,
+            files: atelierState.snapshot.files,
+          });
+          return { role: 'user', text: contextBlock };
+        }
+        return m;
       });
 
-      requestBtn.disabled = true;
-      requestBtn.textContent = 'Appel au relais Gemini...';
+      const systemPrompt = composeSystemPrompt(
+        settings.reflectionSystemPrompt,
+        settings.globalInstructions,
+      );
+
+      setBusy(true);
+      sendChatBtn.textContent = 'Réflexion...';
       try {
-        const res = await requestGeminiPatch({
-          relayUrl,
-          relayToken,
-          userIntent,
-          contextPayload,
-          baseShaMap: patchState.baseShaMap,
+        const res = await requestGeminiChat({
+          mode: settings.geminiMode,
+          relayUrl: settings.relayUrl,
+          relayToken: settings.relayToken,
+          model: settings.model,
+          systemPrompt,
+          messages: outbound,
         });
         if (!res.ok) {
-          showPatchErrors(res.errors);
+          showAtelierError(res.error || 'Erreur lors de la discussion Gemini.', /Paramètres|non configurée|manquant|401|403|503/i.test(res.error || ''));
           return;
         }
-        manualJsonEl.value = JSON.stringify(res.patch, null, 2);
-        previewPanel.setPatch(res.patch, patchState.baseShaMap);
-        window.__hermesBridge?.notify?.('Proposition validée en dry-run.', 'success');
+        atelierState.messages.push({ role: 'model', text: res.text });
+        renderChat();
       } finally {
-        requestBtn.disabled = false;
-        requestBtn.textContent = 'Proposer un patch via relais';
+        setBusy(false);
+        sendChatBtn.textContent = 'Envoyer';
       }
     });
 
-    validateBtn.addEventListener('click', () => {
-      showPatchErrors([]);
-      const raw = manualJsonEl.value.trim();
-      if (!raw) {
-        showPatchErrors(['Collez un JSON de patch à prévisualiser.']);
+    proposePatchBtn.addEventListener('click', async () => {
+      showAtelierError('');
+      const settings = readHermesSettings();
+      if (settings.geminiMode === 'relay' && (!settings.relayUrl || !settings.relayToken)) {
+        showAtelierError('Relais Apps Script non configuré (relayUrl / relayToken manquants).', true);
         return;
       }
-      let parsed;
+      const selected = bridge?.getSelectedRepo?.();
+      if (!selected) {
+        showAtelierError('Sélectionnez un dépôt et une branche avant de proposer un patch.');
+        return;
+      }
+
+      const extraIntent = chatInputEl.value.trim();
+      const contextPayload = buildConversationContext(settings, extraIntent);
+      const baseShaMap = atelierState.snapshot?.baseShaMap || {};
+      const systemPrompt = composeSystemPrompt(
+        settings.patchSystemPrompt,
+        settings.globalInstructions,
+      );
+
+      setBusy(true);
+      proposePatchBtn.textContent = 'Génération du patch...';
       try {
-        parsed = JSON.parse(raw);
-      } catch (err) {
-        showPatchErrors([`JSON invalide : ${err.message}`]);
-        return;
+        const res = settings.geminiMode === 'relay'
+          ? await requestGeminiPatch({
+              relayUrl: settings.relayUrl,
+              relayToken: settings.relayToken,
+              contextPayload,
+              baseShaMap,
+              model: settings.model,
+              systemPrompt,
+            })
+          : await requestServerGeminiPatch({
+              contextPayload,
+              baseShaMap,
+              model: settings.model,
+              systemPrompt,
+            });
+        if (!res.ok) {
+          const joined = res.errors.join('\n');
+          showAtelierError(joined, /Paramètres|non configurée|manquant|401|403|503/i.test(joined));
+          previewPanel.clear();
+          return;
+        }
+        previewPanel.setPatch(res.patch, baseShaMap);
+        bridge?.notify?.('Patch prêt : vérifiez puis cliquez Valider & Commit.', 'success');
+      } finally {
+        setBusy(false);
+        proposePatchBtn.textContent = 'Proposer le patch & Préparer le commit';
       }
-      const validation = validatePatchPayload(parsed, patchState.baseShaMap);
-      if (!validation.valid) {
-        showPatchErrors(validation.errors);
-        previewPanel.clear();
-        return;
-      }
-      previewPanel.setPatch(validation.normalized, patchState.baseShaMap);
-      window.__hermesBridge?.notify?.('Dry-run prêt : vérifiez avant de commiter.', 'success');
     });
+
+    bridge?.subscribeSelection?.(syncSelectors);
+    syncSelectors();
+    updateCacheStats();
+    renderChat();
   </script>
 </body>
 </html>

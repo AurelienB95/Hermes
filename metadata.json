@@ -1,5 +1,6 @@
 {
   "name": "Hermès",
   "description": "PWA légère pour commiter directement du code sur GitHub depuis un mobile.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

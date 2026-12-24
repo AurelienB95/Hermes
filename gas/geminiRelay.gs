@@ -77,13 +77,29 @@ function doPost(e) {
 
     var systemPrompt = typeof body.systemPrompt === 'string' ? body.systemPrompt : '';
     var userPrompt = typeof body.userPrompt === 'string' ? body.userPrompt.trim() : '';
+    var messages = Array.isArray(body.messages) ? body.messages : null;
     var responseSchema = body.responseSchema;
+    var responseMimeType = body.responseMimeType === 'text/plain' ? 'text/plain' : 'application/json';
     var model = (typeof body.model === 'string' && body.model.trim())
       ? body.model.trim()
       : DEFAULT_MODEL;
 
-    if (!userPrompt) {
-      return jsonResponse({ ok: false, error: 'Le champ "userPrompt" est requis.' });
+    var contents = [];
+    if (messages && messages.length > 0) {
+      for (var m = 0; m < messages.length; m++) {
+        var msg = messages[m];
+        if (!msg || typeof msg.text !== 'string' || !msg.text.trim()) continue;
+        contents.push({
+          role: msg.role === 'model' ? 'model' : 'user',
+          parts: [{ text: msg.text }],
+        });
+      }
+    } else if (userPrompt) {
+      contents.push({ role: 'user', parts: [{ text: userPrompt }] });
+    }
+
+    if (contents.length === 0) {
+      return jsonResponse({ ok: false, error: 'Le champ "userPrompt" ou "messages" est requis.' });
     }
 
     if (!MODEL_NAME_PATTERN.test(model)) {
@@ -91,9 +107,9 @@ function doPost(e) {
     }
 
     var geminiPayload = {
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      contents: contents,
       generationConfig: {
-        responseMimeType: 'application/json',
+        responseMimeType: responseMimeType,
       },
     };
 
@@ -101,7 +117,12 @@ function doPost(e) {
       geminiPayload.systemInstruction = { parts: [{ text: systemPrompt }] };
     }
 
-    if (responseSchema && typeof responseSchema === 'object' && !Array.isArray(responseSchema)) {
+    if (
+      responseMimeType === 'application/json' &&
+      responseSchema &&
+      typeof responseSchema === 'object' &&
+      !Array.isArray(responseSchema)
+    ) {
       geminiPayload.generationConfig.responseSchema = responseSchema;
     }
 

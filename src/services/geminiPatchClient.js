@@ -56,6 +56,7 @@ export async function requestGeminiPatch({
   contextPayload = '',
   baseShaMap = {},
   model = DEFAULT_MODEL,
+  systemPrompt = HERMES_SYSTEM_PROMPT,
 }) {
   if (!isValidHttpUrl(relayUrl)) {
     return {
@@ -97,9 +98,10 @@ export async function requestGeminiPatch({
       },
       body: JSON.stringify({
         relayToken: cleanToken,
-        systemPrompt: HERMES_SYSTEM_PROMPT,
+        systemPrompt: (typeof systemPrompt === 'string' && systemPrompt.trim()) ? systemPrompt.trim() : HERMES_SYSTEM_PROMPT,
         userPrompt,
         responseSchema: GEMINI_RESPONSE_SCHEMA,
+        responseMimeType: 'application/json',
         model: selectedModel,
       }),
     });
@@ -172,4 +174,191 @@ export async function requestGeminiPatch({
     errors: [],
     rawText,
   };
+}
+
+/**
+ * Demande un patch JSON via le proxy serveur POST /api/gemini/patch (aucune clé API côté navigateur).
+ *
+ * @param {{
+ *   userIntent?: string,
+ *   contextPayload?: string,
+ *   baseShaMap?: Record<string, string>,
+ *   model?: string,
+ * }} params
+ * @returns {Promise<{
+ *   ok: boolean,
+ *   patch: object | null,
+ *   errors: string[],
+ *   rawText: string,
+ * }>}
+ */
+export async function requestServerGeminiPatch({
+  userIntent = '',
+  contextPayload = '',
+  baseShaMap = {},
+  model = DEFAULT_MODEL,
+  systemPrompt = HERMES_SYSTEM_PROMPT,
+}) {
+  const userPrompt = buildUserPrompt(userIntent, contextPayload);
+  if (!userPrompt) {
+    return {
+      ok: false,
+      patch: null,
+      errors: ['Fournissez userIntent ou contextPayload.'],
+      rawText: '',
+    };
+  }
+
+  const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : DEFAULT_MODEL;
+  const resolvedSystemPrompt = (typeof systemPrompt === 'string' && systemPrompt.trim())
+    ? systemPrompt.trim()
+    : HERMES_SYSTEM_PROMPT;
+
+  let response;
+  try {
+    response = await fetch('/api/gemini/patch', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        userPrompt,
+        systemPrompt: resolvedSystemPrompt,
+        baseShaMap: baseShaMap && typeof baseShaMap === 'object' ? baseShaMap : {},
+        model: selectedModel,
+      }),
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      patch: null,
+      errors: [`Échec réseau vers le serveur : ${err instanceof Error ? err.message : String(err)}`],
+      rawText: '',
+    };
+  }
+
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    return {
+      ok: false,
+      patch: null,
+      errors: [`Réponse serveur invalide (HTTP ${response.status}).`],
+      rawText: '',
+    };
+  }
+
+  if (!response.ok || !data || data.ok !== true) {
+    return {
+      ok: false,
+      patch: null,
+      errors: Array.isArray(data?.errors) && data.errors.length
+        ? data.errors
+        : [data?.error || `Erreur serveur (HTTP ${response.status}).`],
+      rawText: typeof data?.rawText === 'string' ? data.rawText : '',
+    };
+  }
+
+  return {
+    ok: true,
+    patch: data.patch,
+    errors: [],
+    rawText: typeof data.rawText === 'string' ? data.rawText : '',
+  };
+}
+
+/**
+ * Envoie une discussion libre (Markdown) à Gemini via le mode configuré ("relay" ou "server").
+ *
+ * @param {{
+ *   mode?: 'relay' | 'server',
+ *   relayUrl?: string,
+ *   relayToken?: string,
+ *   model?: string,
+ *   systemPrompt?: string,
+ *   messages: Array<{ role: 'user' | 'model', text: string }>,
+ * }} params
+ * @returns {Promise<{ ok: boolean, text: string, error: string | null }>}
+ */
+export async function requestGeminiChat({
+  mode = 'relay',
+  relayUrl = '',
+  relayToken = '',
+  model = DEFAULT_MODEL,
+  systemPrompt = '',
+  messages = [],
+}) {
+  const validMessages = Array.isArray(messages)
+    ? messages
+        .filter((m) => m && typeof m.text === 'string' && m.text.trim())
+        .map((m) => ({
+          role: m.role === 'model' ? 'model' : 'user',
+          text: m.text.trim(),
+        }))
+    : [];
+
+  if (!validMessages.length) {
+    return { ok: false, text: '', error: 'Aucun message à envoyer.' };
+  }
+
+  const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : DEFAULT_MODEL;
+  const cleanSystemPrompt = typeof systemPrompt === 'string' ? systemPrompt.trim() : '';
+
+  if (mode === 'relay') {
+    if (!isValidHttpUrl(relayUrl)) {
+      return { ok: false, text: '', error: 'URL du relais Apps Script manquante ou invalide (onglet Paramètres).' };
+    }
+    const cleanToken = typeof relayToken === 'string' ? relayToken.trim() : '';
+    if (!cleanToken) {
+      return { ok: false, text: '', error: 'Token du relais Apps Script manquant (onglet Paramètres).' };
+    }
+
+    try {
+      const response = await fetch(relayUrl.trim(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          relayToken: cleanToken,
+          systemPrompt: cleanSystemPrompt,
+          messages: validMessages,
+          responseMimeType: 'text/plain',
+          model: selectedModel,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data || data.ok !== true) {
+        return { ok: false, text: '', error: data?.error || `Erreur relais (HTTP ${response.status}).` };
+      }
+      const text = typeof data.rawJsonText === 'string' ? data.rawJsonText.trim() : '';
+      return text
+        ? { ok: true, text, error: null }
+        : { ok: false, text: '', error: 'Réponse Gemini vide.' };
+    } catch (err) {
+      return { ok: false, text: '', error: `Échec réseau vers le relais : ${err instanceof Error ? err.message : String(err)}` };
+    }
+  }
+
+  // Mode proxy serveur
+  try {
+    const response = await fetch('/api/gemini/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        systemPrompt: cleanSystemPrompt,
+        messages: validMessages,
+        model: selectedModel,
+      }),
+    });
+    const data = await response.json();
+    if (!response.ok || !data || data.ok !== true) {
+      return { ok: false, text: '', error: data?.error || `Erreur serveur (HTTP ${response.status}).` };
+    }
+    const text = typeof data.text === 'string' ? data.text.trim() : '';
+    return text
+      ? { ok: true, text, error: null }
+      : { ok: false, text: '', error: 'Réponse Gemini vide.' };
+  } catch (err) {
+    return { ok: false, text: '', error: `Échec réseau vers le serveur : ${err instanceof Error ? err.message : String(err)}` };
+  }
 }
