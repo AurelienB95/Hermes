@@ -186,7 +186,7 @@
           <section id="settingsBlockGemini" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h3 class="text-sm font-semibold text-white">2. Connexion API Gemini</h3>
-              <span id="settingsGeminiBadge" class="text-[10px] font-mono text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">Mode relais</span>
+              <span id="settingsGeminiBadge" class="hidden" class="text-[10px] font-mono text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">Mode relais</span>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -202,7 +202,7 @@
               >Proxy serveur (/api/gemini)</button>
             </div>
 
-            <div id="settingsRelayFields" class="space-y-3">
+            <div id="settingsDirectOnlyBox" class="space-y-2"><label for="settingsGeminiApiKey" class="block text-xs font-medium text-gh-muted">Clé API Gemini</label><div class="relative flex items-center"><input id="settingsGeminiApiKey" type="password" autocomplete="off" spellcheck="false" placeholder="AIza..." class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 pr-16 text-xs sm:text-sm font-mono text-gh-text focus:outline-none focus:ring-2 focus:ring-indigo-500/60" /><button id="btnToggleSettingsGeminiApiKey" type="button" class="absolute right-2.5 text-[11px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded">Afficher</button></div></div><div id="settingsRelayFields" class="hidden" class="space-y-3">
               <div class="space-y-1">
                 <label for="settingsRelayUrl" class="block text-xs font-medium text-gh-muted">URL du relais Apps Script (relayUrl)</label>
                 <input
@@ -2487,7 +2487,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
           ownerEl.value = s.defaultOwner;
           repoEl.value = s.defaultRepo;
           branchEl.value = s.defaultBranch;
-          relayUrlEl.value = s.relayUrl;
+          const directKeyEl = document.getElementById('settingsGeminiApiKey'); const toggleKeyBtn = document.getElementById('btnToggleSettingsGeminiApiKey'); if (directKeyEl) directKeyEl.value = s.geminiApiKey || ''; if (toggleKeyBtn && directKeyEl && !toggleKeyBtn.dataset.bound) { toggleKeyBtn.dataset.bound = '1'; toggleKeyBtn.addEventListener('click', () => { const show = directKeyEl.type === 'password'; directKeyEl.type = show ? 'text' : 'password'; toggleKeyBtn.textContent = show ? 'Masquer' : 'Afficher'; }); } relayUrlEl.value = s.relayUrl;
           relayTokenEl.value = s.relayToken;
           modelEl.value = s.geminiModel;
           reflectEl.value = s.reflectionSystemPrompt;
