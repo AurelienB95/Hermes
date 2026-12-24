@@ -1,6 +1,5 @@
 /**
- * Client front-end pour solliciter une proposition de patch structurée via le relais Gemini.
- * Utilise text/plain;charset=utf-8 afin d'éviter la requête CORS pré-vol sur Google Apps Script.
+ * Client front-end pour solliciter Gemini (mode direct avec clé locale, relais Apps Script ou proxy serveur).
  */
 
 import {
@@ -10,6 +9,28 @@ import {
 } from './geminiPatchContract.js';
 
 const DEFAULT_MODEL = 'gemini-helium';
+const SECONDARY_FALLBACK_MODEL = 'gemini-2.5-flash';
+const FINAL_FALLBACK_MODEL = 'gemini-2.5-flash-lite';
+
+function getModelAttemptChain(primaryModel) {
+  const primary = (typeof primaryModel === 'string' ? primaryModel.trim() : '') || DEFAULT_MODEL;
+  const chain = [primary];
+  if (primary === FINAL_FALLBACK_MODEL) return chain;
+  if (primary !== SECONDARY_FALLBACK_MODEL) chain.push(SECONDARY_FALLBACK_MODEL);
+  chain.push(FINAL_FALLBACK_MODEL);
+  return chain;
+}
+
+function isQuotaError(status, message = '') {
+  if (status === 429) return true;
+  const msg = String(message).toLowerCase();
+  return (
+    msg.includes('429') ||
+    msg.includes('resource_exhausted') ||
+    msg.includes('quota') ||
+    msg.includes('rate limit')
+  );
+}
 
 function isValidHttpUrl(value) {
   if (typeof value !== 'string' || !value.trim()) return false;
@@ -31,23 +52,125 @@ function buildUserPrompt(userIntent, contextPayload) {
   return context || intent;
 }
 
+async function callGeminiDirectREST({ apiKey, model, systemPrompt, contents, generationConfig }) {
+  const cleanKey = (apiKey || '').trim();
+  if (!cleanKey) {
+    return { ok: false, text: '', error: 'Clé API Gemini manquante (onglet Paramètres).' };
+  }
+
+  const chain = getModelAttemptChain(model);
+  let lastError = '';
+
+  for (let i = 0; i < chain.length; i++) {
+    const currentModel = chain[i];
+    const hasNext = i < chain.length - 1;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(currentModel)}:generateContent?key=${encodeURIComponent(cleanKey)}`;
+
+    const body = { contents };
+    if (systemPrompt && systemPrompt.trim()) {
+      body.systemInstruction = { parts: [{ text: systemPrompt.trim() }] };
+    }
+    if (generationConfig) {
+      body.generationConfig = generationConfig;
+    }
+
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        const msg = data?.error?.message || `Erreur Gemini HTTP ${response.status}`;
+        lastError = msg;
+        if (isQuotaError(response.status, msg) && hasNext) {
+          continue;
+        }
+        return { ok: false, text: '', error: msg };
+      }
+
+      const text =
+        data?.candidates?.[0]?.content?.parts
+          ?.map((p) => p?.text || '')
+          .join('')
+          .trim() || '';
+
+      if (!text) {
+        return { ok: false, text: '', error: 'Réponse Gemini vide.' };
+      }
+
+      return { ok: true, text, error: null, modelUsed: currentModel };
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+      if (!hasNext) {
+        return { ok: false, text: '', error: `Échec réseau vers Gemini : ${lastError}` };
+      }
+    }
+  }
+
+  return { ok: false, text: '', error: lastError || 'Échec appel Gemini.' };
+}
+
+/**
+ * Demande un patch JSON directement à l'API Gemini REST avec la clé locale (sans serveur).
+ */
+export async function requestDirectGeminiPatch({
+  apiKey,
+  userIntent = '',
+  contextPayload = '',
+  baseShaMap = {},
+  model = DEFAULT_MODEL,
+  systemPrompt = HERMES_SYSTEM_PROMPT,
+}) {
+  const userPrompt = buildUserPrompt(userIntent, contextPayload);
+  if (!userPrompt) {
+    return {
+      ok: false,
+      patch: null,
+      errors: ['Fournissez userIntent ou contextPayload.'],
+      rawText: '',
+    };
+  }
+
+  const res = await callGeminiDirectREST({
+    apiKey,
+    model,
+    systemPrompt: (typeof systemPrompt === 'string' && systemPrompt.trim()) ? systemPrompt.trim() : HERMES_SYSTEM_PROMPT,
+    contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: GEMINI_RESPONSE_SCHEMA,
+    },
+  });
+
+  if (!res.ok) {
+    return { ok: false, patch: null, errors: [res.error], rawText: '' };
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(res.text);
+  } catch (err) {
+    return {
+      ok: false,
+      patch: null,
+      errors: [`JSON Gemini invalide : ${err instanceof Error ? err.message : String(err)}`],
+      rawText: res.text,
+    };
+  }
+
+  const validation = validatePatchPayload(parsed, baseShaMap);
+  if (!validation.valid) {
+    return { ok: false, patch: null, errors: validation.errors, rawText: res.text };
+  }
+
+  return { ok: true, patch: validation.normalized, errors: [], rawText: res.text };
+}
+
 /**
  * Demande un patch JSON à Gemini via le relais Apps Script puis le valide contre le contrat Hermès.
- *
- * @param {{
- *   relayUrl: string,
- *   relayToken: string,
- *   userIntent?: string,
- *   contextPayload?: string,
- *   baseShaMap?: Record<string, string>,
- *   model?: string,
- * }} params
- * @returns {Promise<{
- *   ok: boolean,
- *   patch: object | null,
- *   errors: string[],
- *   rawText: string,
- * }>}
  */
 export async function requestGeminiPatch({
   relayUrl,
@@ -93,9 +216,7 @@ export async function requestGeminiPatch({
   try {
     response = await fetch(relayUrl.trim(), {
       method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8',
-      },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         relayToken: cleanToken,
         systemPrompt: (typeof systemPrompt === 'string' && systemPrompt.trim()) ? systemPrompt.trim() : HERMES_SYSTEM_PROMPT,
@@ -138,12 +259,7 @@ export async function requestGeminiPatch({
 
   const rawText = typeof relayData.rawJsonText === 'string' ? relayData.rawJsonText.trim() : '';
   if (!rawText) {
-    return {
-      ok: false,
-      patch: null,
-      errors: ['Le relais a renvoyé un rawJsonText vide.'],
-      rawText: '',
-    };
+    return { ok: false, patch: null, errors: ['Le relais a renvoyé un rawJsonText vide.'], rawText: '' };
   }
 
   let parsed;
@@ -160,37 +276,14 @@ export async function requestGeminiPatch({
 
   const validation = validatePatchPayload(parsed, baseShaMap);
   if (!validation.valid) {
-    return {
-      ok: false,
-      patch: null,
-      errors: validation.errors,
-      rawText,
-    };
+    return { ok: false, patch: null, errors: validation.errors, rawText };
   }
 
-  return {
-    ok: true,
-    patch: validation.normalized,
-    errors: [],
-    rawText,
-  };
+  return { ok: true, patch: validation.normalized, errors: [], rawText };
 }
 
 /**
- * Demande un patch JSON via le proxy serveur POST /api/gemini/patch (aucune clé API côté navigateur).
- *
- * @param {{
- *   userIntent?: string,
- *   contextPayload?: string,
- *   baseShaMap?: Record<string, string>,
- *   model?: string,
- * }} params
- * @returns {Promise<{
- *   ok: boolean,
- *   patch: object | null,
- *   errors: string[],
- *   rawText: string,
- * }>}
+ * Demande un patch JSON via le proxy serveur POST /api/gemini/patch.
  */
 export async function requestServerGeminiPatch({
   userIntent = '',
@@ -201,12 +294,7 @@ export async function requestServerGeminiPatch({
 }) {
   const userPrompt = buildUserPrompt(userIntent, contextPayload);
   if (!userPrompt) {
-    return {
-      ok: false,
-      patch: null,
-      errors: ['Fournissez userIntent ou contextPayload.'],
-      rawText: '',
-    };
+    return { ok: false, patch: null, errors: ['Fournissez userIntent ou contextPayload.'], rawText: '' };
   }
 
   const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : DEFAULT_MODEL;
@@ -218,9 +306,7 @@ export async function requestServerGeminiPatch({
   try {
     response = await fetch('/api/gemini/patch', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         userPrompt,
         systemPrompt: resolvedSystemPrompt,
@@ -241,12 +327,7 @@ export async function requestServerGeminiPatch({
   try {
     data = await response.json();
   } catch {
-    return {
-      ok: false,
-      patch: null,
-      errors: [`Réponse serveur invalide (HTTP ${response.status}).`],
-      rawText: '',
-    };
+    return { ok: false, patch: null, errors: [`Réponse serveur invalide (HTTP ${response.status}).`], rawText: '' };
   }
 
   if (!response.ok || !data || data.ok !== true) {
@@ -269,20 +350,11 @@ export async function requestServerGeminiPatch({
 }
 
 /**
- * Envoie une discussion libre (Markdown) à Gemini via le mode configuré ("relay" ou "server").
- *
- * @param {{
- *   mode?: 'relay' | 'server',
- *   relayUrl?: string,
- *   relayToken?: string,
- *   model?: string,
- *   systemPrompt?: string,
- *   messages: Array<{ role: 'user' | 'model', text: string }>,
- * }} params
- * @returns {Promise<{ ok: boolean, text: string, error: string | null }>}
+ * Envoie une discussion libre (Markdown) à Gemini via "direct", "relay" ou "server".
  */
 export async function requestGeminiChat({
-  mode = 'relay',
+  mode = 'direct',
+  apiKey = '',
   relayUrl = '',
   relayToken = '',
   model = DEFAULT_MODEL,
@@ -304,6 +376,18 @@ export async function requestGeminiChat({
 
   const selectedModel = typeof model === 'string' && model.trim() ? model.trim() : DEFAULT_MODEL;
   const cleanSystemPrompt = typeof systemPrompt === 'string' ? systemPrompt.trim() : '';
+
+  if (mode === 'direct') {
+    return callGeminiDirectREST({
+      apiKey,
+      model: selectedModel,
+      systemPrompt: cleanSystemPrompt,
+      contents: validMessages.map((m) => ({
+        role: m.role,
+        parts: [{ text: m.text }],
+      })),
+    });
+  }
 
   if (mode === 'relay') {
     if (!isValidHttpUrl(relayUrl)) {
