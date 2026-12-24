@@ -2412,6 +2412,10 @@ RÈGLES MÉTIER & SÉCURITÉ :
 
         const gemBadgeEl = document.getElementById('settingsGeminiBadge');
         const modeDirectBtn = document.getElementById('btnSettingsModeDirect');
+        const modeDirectBtn = document.getElementById('btnSettingsModeDirect');
+        const directFieldsEl = document.getElementById('settingsDirectFields');
+        const geminiApiKeyEl = document.getElementById('settingsGeminiApiKey');
+        const toggleGeminiKeyBtn = document.getElementById('btnToggleSettingsGeminiApiKey');
         const modeRelayBtn = document.getElementById('btnSettingsModeRelay');
         const modeServerBtn = document.getElementById('btnSettingsModeServer');
         const directFieldsEl = document.getElementById('settingsDirectFields');
@@ -2526,6 +2530,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
           repoEl.value = s.defaultRepo;
           branchEl.value = s.defaultBranch;
           geminiApiKeyEl.value = s.geminiApiKey;
+          if (geminiApiKeyEl) geminiApiKeyEl.value = s.geminiApiKey;
           relayUrlEl.value = s.relayUrl;
           relayTokenEl.value = s.relayToken;
           modelEl.value = s.geminiModel;
@@ -2565,6 +2570,19 @@ RÈGLES MÉTIER & SÉCURITÉ :
           setModeUI('direct');
           clearBanners();
         });
+        if (toggleGeminiKeyBtn && geminiApiKeyEl) {
+          toggleGeminiKeyBtn.addEventListener('click', () => {
+            const show = geminiApiKeyEl.type === 'password';
+            geminiApiKeyEl.type = show ? 'text' : 'password';
+            toggleGeminiKeyBtn.textContent = show ? 'Masquer' : 'Afficher';
+          });
+        }
+        if (modeDirectBtn) {
+          modeDirectBtn.addEventListener('click', () => {
+            setModeUI('direct');
+            clearBanners();
+          });
+        }
         modeRelayBtn.addEventListener('click', () => {
           setModeUI('relay');
           clearBanners();
