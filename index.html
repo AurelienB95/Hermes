@@ -119,8 +119,203 @@
 
     <!-- VUE PARAMÈTRES (Connexion GitHub, Connexion API Gemini & Prompts IA toujours visibles) -->
     <div id="viewSettings" class="hidden space-y-5">
-      <!-- Panneau Paramètres (Blocs 1, 2 & 3 visibles sans masquage) -->
-      <div id="settingsPanelMount"></div>
+      <!-- Panneau Paramètres rendu directement en HTML (toujours visible même si déjà connecté à GitHub) -->
+      <div id="settingsPanelMount">
+        <form id="hermesSettingsForm" class="space-y-5" novalidate>
+          <!-- BLOC 1 — CONNEXION GITHUB -->
+          <section id="settingsBlockGitHub" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-white">1. Connexion GitHub</h3>
+              <span id="settingsGhBadge" class="text-[10px] font-mono text-gh-muted bg-gh-bg border border-gh-border px-2 py-0.5 rounded-full">PAT manquant</span>
+            </div>
+
+            <div class="space-y-1">
+              <label for="settingsGithubToken" class="block text-xs font-medium text-gh-muted">Token GitHub (PAT)</label>
+              <div class="relative flex items-center">
+                <input
+                  id="settingsGithubToken"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="ghp_... ou github_pat_..."
+                  class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 pr-16 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+                <button
+                  id="btnToggleSettingsGithubToken"
+                  type="button"
+                  class="absolute right-2.5 text-[11px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded"
+                >Afficher</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div class="space-y-1">
+                <label for="settingsDefaultOwner" class="block text-xs font-medium text-gh-muted">Owner par défaut</label>
+                <input
+                  id="settingsDefaultOwner"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="ex: AurelienB95"
+                  class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="settingsDefaultRepo" class="block text-xs font-medium text-gh-muted">Dépôt par défaut</label>
+                <input
+                  id="settingsDefaultRepo"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="ex: Hermes"
+                  class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+              </div>
+              <div class="space-y-1">
+                <label for="settingsDefaultBranch" class="block text-xs font-medium text-gh-muted">Branche par défaut</label>
+                <input
+                  id="settingsDefaultBranch"
+                  type="text"
+                  autocomplete="off"
+                  placeholder="ex: main"
+                  class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+              </div>
+            </div>
+          </section>
+
+          <!-- BLOC 2 — CONNEXION API GEMINI -->
+          <section id="settingsBlockGemini" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-sm font-semibold text-white">2. Connexion API Gemini</h3>
+              <span id="settingsGeminiBadge" class="text-[10px] font-mono text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">Mode relais</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button
+                id="btnSettingsModeRelay"
+                type="button"
+                class="px-3 py-2.5 rounded-xl text-xs font-semibold border border-indigo-400 bg-indigo-500/20 text-white transition"
+              >Relais Apps Script (recommandé)</button>
+              <button
+                id="btnSettingsModeServer"
+                type="button"
+                class="px-3 py-2.5 rounded-xl text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-white transition"
+              >Proxy serveur (/api/gemini)</button>
+            </div>
+
+            <div id="settingsRelayFields" class="space-y-3">
+              <div class="space-y-1">
+                <label for="settingsRelayUrl" class="block text-xs font-medium text-gh-muted">URL du relais Apps Script (relayUrl)</label>
+                <input
+                  id="settingsRelayUrl"
+                  type="url"
+                  autocomplete="off"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                />
+              </div>
+
+              <div class="space-y-1">
+                <label for="settingsRelayToken" class="block text-xs font-medium text-gh-muted">Token partagé du relais (HERMES_RELAY_TOKEN)</label>
+                <div class="relative flex items-center">
+                  <input
+                    id="settingsRelayToken"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="Token défini dans Apps Script"
+                    class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 pr-16 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  />
+                  <button
+                    id="btnToggleSettingsRelayToken"
+                    type="button"
+                    class="absolute right-2.5 text-[11px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded"
+                  >Afficher</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="settingsServerNotice" class="hidden rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100 leading-relaxed">
+              Les appels Atelier et Patch passent par les routes serveur <code>/api/gemini/chat</code> et <code>/api/gemini/patch</code>. Votre clé API <code>GEMINI_API_KEY</code> reste côté serveur (<strong>Settings &gt; Secrets</strong>) et n’est jamais saisie ni stockée dans le navigateur.
+            </div>
+
+            <div class="space-y-1">
+              <label for="settingsGeminiModel" class="block text-xs font-medium text-gh-muted">Modèle Gemini (geminiModel)</label>
+              <input
+                id="settingsGeminiModel"
+                type="text"
+                autocomplete="off"
+                placeholder="gemini-helium"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+              />
+            </div>
+          </section>
+
+          <!-- BLOC 3 — PROMPTS & CONSIGNES IA -->
+          <section id="settingsBlockPrompts" class="bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg space-y-4">
+            <h3 class="text-sm font-semibold text-white">3. Prompts &amp; Consignes IA</h3>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="settingsReflectionPrompt" class="block text-xs font-medium text-gh-text">Prompt de réflexion (Atelier — discussion &amp; audit)</label>
+                <button
+                  id="btnResetReflectionPrompt"
+                  type="button"
+                  class="text-[11px] font-medium text-gh-muted hover:text-white bg-gh-subtle hover:bg-gh-border border border-gh-border px-2.5 py-1 rounded-lg transition"
+                >Réinitialiser par défaut</button>
+              </div>
+              <textarea
+                id="settingsReflectionPrompt"
+                rows="5"
+                spellcheck="false"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl p-3 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 leading-relaxed resize-y custom-scroll"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="settingsPatchPrompt" class="block text-xs font-medium text-gh-text">Prompt de génération de patch (JSON strict)</label>
+                <button
+                  id="btnResetPatchPrompt"
+                  type="button"
+                  class="text-[11px] font-medium text-gh-muted hover:text-white bg-gh-subtle hover:bg-gh-border border border-gh-border px-2.5 py-1 rounded-lg transition"
+                >Réinitialiser par défaut</button>
+              </div>
+              <textarea
+                id="settingsPatchPrompt"
+                rows="7"
+                spellcheck="false"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl p-3 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 leading-relaxed resize-y custom-scroll"
+              ></textarea>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="settingsGlobalInstructions" class="block text-xs font-medium text-gh-text">Consignes globales (appliquées partout)</label>
+                <button
+                  id="btnResetGlobalInstructions"
+                  type="button"
+                  class="text-[11px] font-medium text-gh-muted hover:text-white bg-gh-subtle hover:bg-gh-border border border-gh-border px-2.5 py-1 rounded-lg transition"
+                >Réinitialiser par défaut</button>
+              </div>
+              <textarea
+                id="settingsGlobalInstructions"
+                rows="3"
+                spellcheck="false"
+                class="w-full bg-gh-bg border border-gh-border rounded-xl p-3 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60 leading-relaxed resize-y custom-scroll"
+              ></textarea>
+            </div>
+          </section>
+
+          <p id="settingsErrorMsg" class="hidden rounded-xl border border-gh-red/50 bg-red-950/60 px-3 py-2.5 text-xs text-red-200"></p>
+          <p id="settingsSavedMsg" class="hidden rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3 py-2.5 text-xs text-emerald-300"></p>
+
+          <button
+            id="btnSaveHermesSettings"
+            type="submit"
+            class="w-full sm:w-auto inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-3 rounded-xl transition shadow-sm active:scale-[0.99]"
+          >Enregistrer</button>
+        </form>
+      </div>
 
       <!-- Barre d'état de la session GitHub active + conteneur legacy masqué -->
       <section id="authSection" class="hidden bg-gh-canvas border border-gh-border rounded-2xl p-4 sm:p-5 shadow-lg">
@@ -1061,12 +1256,15 @@
           const raw = localStorage.getItem('hermes_settings_v1');
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
               parsed.githubToken = '';
               localStorage.setItem('hermes_settings_v1', JSON.stringify(parsed));
             }
           }
         } catch { /* ignore */ }
+        if (typeof window.__syncHermesSettingsUI === 'function') {
+          window.__syncHermesSettingsUI();
+        }
 
         el.headerUserBadge.classList.add('hidden');
         el.headerUserBadge.classList.remove('flex');
@@ -2119,17 +2317,321 @@
         notify: showToast,
         log: addLog,
       };
+
+      // ============================================================
+      // 7. HYDRATATION DIRECTE DES PARAMÈTRES (BLOCS 1, 2 & 3)
+      // Indépendante du chargement des modules ES externes.
+      // ============================================================
+      (function initHermesSettingsUI() {
+        const SETTINGS_KEY = 'hermes_settings_v1';
+        const GEMINI_KEY = 'hermes_gemini_config_v1';
+        const DEFAULT_MODEL = 'gemini-helium';
+        const DEFAULT_REFLECT = `Tu es Hermès, un ingénieur logiciel senior chargé d'auditer et de faire évoluer un dépôt GitHub.
+
+RÈGLES :
+- Réponds en français, de manière claire, structurée et concise (Markdown autorisé).
+- Analyse les fichiers fournis (chemins, architecture, risques, cas limites) avant de proposer un plan d'action concret.
+- Ne renvoie pas encore de payload JSON de commit dans cette phase de réflexion : clarifie d'abord les choix techniques avec l'utilisateur et signale explicitement les fichiers à créer, modifier ou supprimer.
+- Reste factuel : ne suppose jamais l'existence d'un fichier non fourni.`;
+        const DEFAULT_PATCH = `Tu es Hermès, un assistant d'ingénierie logicielle chargé de proposer des modifications de code atomiques et vérifiables pour un dépôt GitHub.
+
+RÈGLE DE SORTIE STRICTE :
+- Réponds UNIQUEMENT avec un objet JSON valide, sans texte avant ni après, et sans bloc Markdown (\`\`\`json ou \`\`\`).
+- Respecte exactement la structure suivante :
+{
+  "repo": {
+    "owner": "string",
+    "name": "string",
+    "base_branch": "string",
+    "target_branch": "string"
+  },
+  "commit_message": "type(scope): description concise au format Conventional Commit",
+  "summary": ["résumé court d'un changement pour relecture humaine"],
+  "changes": [
+    {
+      "path": "chemin/relatif/fichier.ext",
+      "action": "upsert",
+      "content": "contenu complet UTF-8 du fichier",
+      "expected_sha": "sha1 du fichier existant (obligatoire si le fichier existe déjà)"
+    }
+  ],
+  "risks": ["risque potentiel ou effet de bord"],
+  "tests_to_run": ["commande ou vérification recommandée"]
+}
+
+RÈGLES MÉTIER & SÉCURITÉ :
+- "action" vaut exclusivement "upsert" (créer ou remplacer) ou "delete" (supprimer).
+- Pour "upsert", "content" doit contenir l'intégralité du fichier UTF-8 (jamais de diff partiel, ni de troncature, ni de commentaire "...").
+- Pour "delete", omets le champ "content".
+- Utilise uniquement des chemins relatifs POSIX (séparateur "/").
+- Interdiction absolue de cibler : ".env" (et variantes ".env.*"), ".git/", "id_rsa", "..", ou un chemin absolu commençant par "/".
+- Si un fichier existe déjà dans le contexte fourni, renseigne "expected_sha" avec son SHA exact afin d'éviter tout conflit d'écrasement.
+- "summary", "risks" et "tests_to_run" doivent toujours être des tableaux de chaînes (éventuellement vides pour "risks" et "tests_to_run").`;
+        const DEFAULT_GLOBAL = `- Privilégie des modifications minimales, lisibles et cohérentes avec l'architecture existante.
+- Ne cible jamais de fichiers sensibles (.env, .git/, clés privées).
+- Préserve les flux existants et propose des commits atomiques sur une branche dédiée hermes/.`;
+
+        const form = document.getElementById('hermesSettingsForm');
+        if (!form) return;
+
+        const ghTokenEl = document.getElementById('settingsGithubToken');
+        const toggleGhBtn = document.getElementById('btnToggleSettingsGithubToken');
+        const ghBadgeEl = document.getElementById('settingsGhBadge');
+        const ownerEl = document.getElementById('settingsDefaultOwner');
+        const repoEl = document.getElementById('settingsDefaultRepo');
+        const branchEl = document.getElementById('settingsDefaultBranch');
+
+        const gemBadgeEl = document.getElementById('settingsGeminiBadge');
+        const modeRelayBtn = document.getElementById('btnSettingsModeRelay');
+        const modeServerBtn = document.getElementById('btnSettingsModeServer');
+        const relayFieldsEl = document.getElementById('settingsRelayFields');
+        const serverNoticeEl = document.getElementById('settingsServerNotice');
+        const relayUrlEl = document.getElementById('settingsRelayUrl');
+        const relayTokenEl = document.getElementById('settingsRelayToken');
+        const toggleRelayBtn = document.getElementById('btnToggleSettingsRelayToken');
+        const modelEl = document.getElementById('settingsGeminiModel');
+
+        const reflectEl = document.getElementById('settingsReflectionPrompt');
+        const patchEl = document.getElementById('settingsPatchPrompt');
+        const globalEl = document.getElementById('settingsGlobalInstructions');
+        const resetReflectBtn = document.getElementById('btnResetReflectionPrompt');
+        const resetPatchBtn = document.getElementById('btnResetPatchPrompt');
+        const resetGlobalBtn = document.getElementById('btnResetGlobalInstructions');
+        const errorEl = document.getElementById('settingsErrorMsg');
+        const savedEl = document.getElementById('settingsSavedMsg');
+
+        const activeModeCls = 'px-3 py-2.5 rounded-xl text-xs font-semibold border border-indigo-400 bg-indigo-500/20 text-white transition';
+        const idleModeCls = 'px-3 py-2.5 rounded-xl text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-white transition';
+
+        let currentMode = 'relay';
+
+        function asStr(v) {
+          return typeof v === 'string' ? v : '';
+        }
+
+        function readSettingsSafe() {
+          const legacyToken = localStorage.getItem(STORAGE_KEY_TOKEN) || '';
+          const legacyRepo = localStorage.getItem(STORAGE_KEY_LAST_REPO) || '';
+          const legacyBranch = localStorage.getItem(STORAGE_KEY_LAST_BRANCH) || '';
+          let parsed = null;
+          try {
+            const raw = localStorage.getItem(SETTINGS_KEY);
+            if (raw) {
+              const obj = JSON.parse(raw);
+              if (obj && typeof obj === 'object' && !Array.isArray(obj)) parsed = obj;
+            }
+          } catch { /* ignore */ }
+
+          let legacyGemini = {};
+          try {
+            const rawG = localStorage.getItem(GEMINI_KEY);
+            if (rawG) {
+              const objG = JSON.parse(rawG);
+              if (objG && typeof objG === 'object' && !Array.isArray(objG)) legacyGemini = objG;
+            }
+          } catch { /* ignore */ }
+
+          const src = parsed || {};
+          let defaultOwner = asStr(src.defaultOwner).trim();
+          let defaultRepo = asStr(parsed ? src.defaultRepo : legacyRepo).trim();
+          if (!defaultOwner && defaultRepo.includes('/')) {
+            const parts = defaultRepo.split('/');
+            defaultOwner = (parts[0] || '').trim();
+            defaultRepo = (parts[1] || '').trim();
+          }
+
+          const rawMode = parsed ? src.geminiMode : legacyGemini.mode;
+          const geminiMode = rawMode === 'server' ? 'server' : 'relay';
+          const geminiModel = asStr(src.geminiModel).trim() || asStr(src.model).trim() || asStr(legacyGemini.model).trim() || DEFAULT_MODEL;
+
+          return {
+            githubToken: asStr(parsed && Object.prototype.hasOwnProperty.call(src, 'githubToken') ? src.githubToken : legacyToken).trim(),
+            defaultOwner,
+            defaultRepo,
+            defaultBranch: asStr(parsed ? src.defaultBranch : legacyBranch).trim(),
+            geminiMode,
+            relayUrl: asStr(parsed ? src.relayUrl : (legacyGemini.relayUrl || localStorage.getItem('hermes_relay_url'))).trim(),
+            relayToken: asStr(parsed ? src.relayToken : (legacyGemini.relayToken || localStorage.getItem('hermes_relay_token'))).trim(),
+            geminiModel,
+            model: geminiModel,
+            reflectionSystemPrompt: asStr(src.reflectionSystemPrompt).trim() || DEFAULT_REFLECT,
+            patchSystemPrompt: asStr(src.patchSystemPrompt).trim() || DEFAULT_PATCH,
+            globalInstructions: typeof src.globalInstructions === 'string' ? src.globalInstructions.trim() : DEFAULT_GLOBAL,
+          };
+        }
+
+        function setModeUI(mode) {
+          currentMode = mode === 'server' ? 'server' : 'relay';
+          const isRelay = currentMode === 'relay';
+          modeRelayBtn.className = isRelay ? activeModeCls : idleModeCls;
+          modeServerBtn.className = isRelay ? idleModeCls : activeModeCls;
+          gemBadgeEl.textContent = isRelay ? 'Mode relais' : 'Mode proxy serveur';
+          relayFieldsEl.classList.toggle('hidden', !isRelay);
+          serverNoticeEl.classList.toggle('hidden', isRelay);
+        }
+
+        function updateGhBadge() {
+          ghBadgeEl.textContent = ghTokenEl.value.trim() ? 'PAT renseigné' : 'PAT manquant';
+        }
+
+        function clearBanners() {
+          errorEl.classList.add('hidden');
+          errorEl.textContent = '';
+          savedEl.classList.add('hidden');
+          savedEl.textContent = '';
+        }
+
+        function hydrateFromStorage() {
+          const s = readSettingsSafe();
+          ghTokenEl.value = s.githubToken;
+          ownerEl.value = s.defaultOwner;
+          repoEl.value = s.defaultRepo;
+          branchEl.value = s.defaultBranch;
+          relayUrlEl.value = s.relayUrl;
+          relayTokenEl.value = s.relayToken;
+          modelEl.value = s.geminiModel;
+          reflectEl.value = s.reflectionSystemPrompt;
+          patchEl.value = s.patchSystemPrompt;
+          globalEl.value = s.globalInstructions;
+          setModeUI(s.geminiMode);
+          updateGhBadge();
+        }
+
+        window.__syncHermesSettingsUI = hydrateFromStorage;
+
+        toggleGhBtn.addEventListener('click', () => {
+          const show = ghTokenEl.type === 'password';
+          ghTokenEl.type = show ? 'text' : 'password';
+          toggleGhBtn.textContent = show ? 'Masquer' : 'Afficher';
+        });
+
+        toggleRelayBtn.addEventListener('click', () => {
+          const show = relayTokenEl.type === 'password';
+          relayTokenEl.type = show ? 'text' : 'password';
+          toggleRelayBtn.textContent = show ? 'Masquer' : 'Afficher';
+        });
+
+        ghTokenEl.addEventListener('input', () => {
+          updateGhBadge();
+          clearBanners();
+        });
+
+        modeRelayBtn.addEventListener('click', () => {
+          setModeUI('relay');
+          clearBanners();
+        });
+        modeServerBtn.addEventListener('click', () => {
+          setModeUI('server');
+          clearBanners();
+        });
+
+        resetReflectBtn.addEventListener('click', () => {
+          reflectEl.value = DEFAULT_REFLECT;
+          clearBanners();
+        });
+        resetPatchBtn.addEventListener('click', () => {
+          patchEl.value = DEFAULT_PATCH;
+          clearBanners();
+        });
+        resetGlobalBtn.addEventListener('click', () => {
+          globalEl.value = DEFAULT_GLOBAL;
+          clearBanners();
+        });
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          clearBanners();
+
+          const relayUrl = relayUrlEl.value.trim();
+          if (currentMode === 'relay' && relayUrl) {
+            try {
+              const parsedUrl = new URL(relayUrl);
+              if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+                errorEl.textContent = 'L’URL du relais Apps Script doit commencer par https:// ou http://.';
+                errorEl.classList.remove('hidden');
+                return;
+              }
+            } catch {
+              errorEl.textContent = 'L’URL du relais Apps Script est invalide.';
+              errorEl.classList.remove('hidden');
+              return;
+            }
+          }
+
+          const previous = readSettingsSafe();
+          const geminiModel = modelEl.value.trim() || DEFAULT_MODEL;
+          const saved = {
+            githubToken: ghTokenEl.value.trim(),
+            defaultOwner: ownerEl.value.trim(),
+            defaultRepo: repoEl.value.trim(),
+            defaultBranch: branchEl.value.trim(),
+            geminiMode: currentMode,
+            relayUrl,
+            relayToken: relayTokenEl.value.trim(),
+            geminiModel,
+            model: geminiModel,
+            reflectionSystemPrompt: reflectEl.value.trim() || DEFAULT_REFLECT,
+            patchSystemPrompt: patchEl.value.trim() || DEFAULT_PATCH,
+            globalInstructions: globalEl.value.trim(),
+          };
+
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(saved));
+          if (saved.githubToken) {
+            localStorage.setItem(STORAGE_KEY_TOKEN, saved.githubToken);
+          } else {
+            localStorage.removeItem(STORAGE_KEY_TOKEN);
+          }
+          if (saved.defaultOwner && saved.defaultRepo) {
+            localStorage.setItem(STORAGE_KEY_LAST_REPO, `${saved.defaultOwner}/${saved.defaultRepo}`);
+          }
+          if (saved.defaultBranch) {
+            localStorage.setItem(STORAGE_KEY_LAST_BRANCH, saved.defaultBranch);
+          }
+          localStorage.setItem(GEMINI_KEY, JSON.stringify({
+            mode: saved.geminiMode,
+            relayUrl: saved.relayUrl,
+            relayToken: saved.relayToken,
+            model: saved.geminiModel,
+          }));
+          localStorage.setItem('hermes_relay_url', saved.relayUrl);
+          localStorage.setItem('hermes_relay_token', saved.relayToken);
+
+          updateGhBadge();
+          savedEl.textContent = 'Paramètres enregistrés dans localStorage.';
+          savedEl.classList.remove('hidden');
+
+          if (saved.githubToken !== previous.githubToken) {
+            if (saved.githubToken) {
+              el.tokenInput.value = saved.githubToken;
+              await connectGitHub(saved.githubToken);
+            } else {
+              disconnectGitHub();
+            }
+          }
+          const preferredRepo = saved.defaultOwner && saved.defaultRepo
+            ? `${saved.defaultOwner}/${saved.defaultRepo}`
+            : (saved.defaultRepo && saved.defaultRepo.includes('/') ? saved.defaultRepo : '');
+          if (preferredRepo && state.repos.some((r) => r.full_name === preferredRepo)) {
+            await window.__hermesBridge.selectRepo(preferredRepo);
+          }
+          if (saved.defaultBranch && state.branches.some((b) => b.name === saved.defaultBranch)) {
+            window.__hermesBridge.selectBranch(saved.defaultBranch);
+          }
+          showToast('Paramètres enregistrés.', 'success');
+        });
+
+        hydrateFromStorage();
+      })();
     })();
   </script>
 
-  <!-- Câblage modulaire : Atelier (Snapshot + Chat + Patch atomique) & Paramètres -->
+  <!-- Câblage modulaire : Atelier (Snapshot + Chat + Patch atomique) -->
   <script type="module">
-    import { buildGeminiContextPayload } from '/src/services/githubContextLoader.js';
-    import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from '/src/services/repoSnapshotLoader.js';
-    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from '/src/services/geminiPatchClient.js';
-    import { readHermesSettings, composeSystemPrompt } from '/src/services/hermesSettings.js';
-    import { mountSettingsPanel } from '/src/components/SettingsPanel.js';
-    import { mountPatchPreviewPanel } from '/src/components/PatchPreviewPanel.js';
+    import { buildGeminiContextPayload } from './src/services/githubContextLoader.js?v=3';
+    import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from './src/services/repoSnapshotLoader.js?v=3';
+    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from './src/services/geminiPatchClient.js?v=3';
+    import { readHermesSettings, composeSystemPrompt } from './src/services/hermesSettings.js?v=3';
+    import { mountPatchPreviewPanel } from './src/components/PatchPreviewPanel.js?v=3';
 
     const bridge = window.__hermesBridge;
     const atelierState = {
@@ -2153,32 +2655,7 @@
     const errorTextEl = document.getElementById('atelierErrorText');
     const errorSettingsBtn = document.getElementById('btnAtelierErrorSettings');
     const goSettingsBtn = document.getElementById('btnAtelierGoSettings');
-    const settingsMountEl = document.getElementById('settingsPanelMount');
     const previewMountEl = document.getElementById('patchPreviewMount');
-
-    mountSettingsPanel(settingsMountEl, {
-      onSave: async (saved, previous = {}) => {
-        const nextToken = (saved?.githubToken || '').trim();
-        const prevToken = (previous?.githubToken || '').trim();
-        if (nextToken !== prevToken) {
-          if (nextToken) {
-            await bridge?.connectGitHub?.(nextToken);
-          } else {
-            bridge?.disconnectGitHub?.();
-          }
-        }
-        const preferredRepo = saved?.defaultOwner && saved?.defaultRepo
-          ? `${saved.defaultOwner}/${saved.defaultRepo}`
-          : (saved?.defaultRepo && saved.defaultRepo.includes('/') ? saved.defaultRepo : '');
-        if (preferredRepo && bridge?.getRepos?.().some(r => r.full_name === preferredRepo)) {
-          await bridge.selectRepo(preferredRepo);
-        }
-        if (saved?.defaultBranch && bridge?.getBranches?.().some(b => b.name === saved.defaultBranch)) {
-          bridge.selectBranch(saved.defaultBranch);
-        }
-        bridge?.notify?.('Paramètres enregistrés.', 'success');
-      },
-    });
 
     const previewPanel = mountPatchPreviewPanel(previewMountEl, {
       getToken: () => bridge?.getToken?.() || '',
