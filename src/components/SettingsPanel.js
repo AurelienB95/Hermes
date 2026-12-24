@@ -149,15 +149,13 @@ export function mountSettingsPanel(container, options = {}) {
       modeGrid.append(b);
     }
     gemCard.append(gemHeader, modeGrid);
-    if (draft.geminiMode === 'direct') {
-      gemCard.append(makePasswordField({ id: 'settingsGeminiApiKey', label: 'Clé API Gemini (AIza...)', value: draft.geminiApiKey || '', placeholder: 'AIza...', isVisible: showGeminiApiKey, onInput: (v) => { draft.geminiApiKey = v; savedMsg = ''; }, onToggle: () => { showGeminiApiKey = !showGeminiApiKey; render(); } }), createEl('div', 'rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100 leading-relaxed', 'Mode sans serveur (identique à Jarvis) : la clé est stockée dans localStorage sur cet appareil uniquement.'));
-    } else if (draft.geminiMode === 'relay') {
+    if (draft.geminiMode === 'relay') {
       const uw = createEl('div', 'space-y-1'), ul = createEl('label', 'block text-xs font-medium text-gh-muted', 'URL du relais Apps Script (relayUrl)'); ul.htmlFor = 'settingsRelayUrl';
       const ui = createEl('input', INPUT_CLASS); ui.id = 'settingsRelayUrl'; ui.type = 'url'; ui.autocomplete = 'off'; ui.placeholder = 'https://script.google.com/macros/s/.../exec'; ui.value = draft.relayUrl || '';
       ui.addEventListener('input', () => { draft.relayUrl = ui.value; savedMsg = ''; });
       uw.append(ul, ui);
       gemCard.append(uw, makePasswordField({ id: 'settingsRelayToken', label: 'Token partagé du relais (HERMES_RELAY_TOKEN)', value: draft.relayToken, placeholder: 'Token défini dans Apps Script', isVisible: showRelayToken, onInput: (v) => { draft.relayToken = v; savedMsg = ''; }, onToggle: () => { showRelayToken = !showRelayToken; render(); } }));
-    } else {
+    } else if (draft.geminiMode === 'server') {
       gemCard.append(createEl('div', 'rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100 leading-relaxed', 'Les appels Atelier et Patch passent par les routes serveur /api/gemini/chat et /api/gemini/patch.'));
     }
     const mw = createEl('div', 'space-y-1'), ml = createEl('label', 'block text-xs font-medium text-gh-muted', 'Modèle Gemini (geminiModel)'); ml.htmlFor = 'settingsGeminiModel';
@@ -172,7 +170,7 @@ export function mountSettingsPanel(container, options = {}) {
     if (errorMsg) form.append(createEl('p', 'rounded-xl border border-gh-red/50 bg-red-950/60 px-3 py-2.5 text-xs text-red-200', errorMsg));
     if (savedMsg) form.append(createEl('p', 'rounded-xl border border-emerald-500/40 bg-emerald-950/50 px-3 py-2.5 text-xs text-emerald-300', savedMsg));
     const saveBtn = createEl('button', 'w-full sm:w-auto inline-flex items-center justify-center bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-6 py-3 rounded-xl transition shadow-sm active:scale-[0.99]', 'Enregistrer');
-    saveBtn.type = 'submit'; form.append(saveBtn); container.append(f);
+    saveBtn.type = 'submit'; form.append(saveBtn); container.append(form);
   }
   render();
   return { getSettings: () => readHermesSettings(), refresh() { draft = readHermesSettings(); render(); } };
