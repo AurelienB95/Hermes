@@ -189,7 +189,12 @@
               <span id="settingsGeminiBadge" class="text-[10px] font-mono text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full">Mode relais</span>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                id="btnSettingsModeDirect"
+                type="button"
+                class="px-3 py-2.5 rounded-xl text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-white transition"
+              >Clé directe (localStorage)</button>
               <button
                 id="btnSettingsModeRelay"
                 type="button"
@@ -200,6 +205,30 @@
                 type="button"
                 class="px-3 py-2.5 rounded-xl text-xs font-medium border border-gh-border bg-gh-bg text-gh-muted hover:text-white transition"
               >Proxy serveur (/api/gemini)</button>
+            </div>
+
+            <div id="settingsDirectFields" class="hidden space-y-3">
+              <div class="space-y-1">
+                <label for="settingsGeminiApiKey" class="block text-xs font-medium text-gh-muted">Clé API Gemini (AIza...)</label>
+                <div class="relative flex items-center">
+                  <input
+                    id="settingsGeminiApiKey"
+                    type="password"
+                    autocomplete="off"
+                    spellcheck="false"
+                    placeholder="AIza..."
+                    class="w-full bg-gh-bg border border-gh-border rounded-xl px-3 py-2 pr-16 text-xs sm:text-sm font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60"
+                  />
+                  <button
+                    id="btnToggleSettingsGeminiApiKey"
+                    type="button"
+                    class="absolute right-2.5 text-[11px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded"
+                  >Afficher</button>
+                </div>
+              </div>
+              <div class="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-100 leading-relaxed">
+                Mode local sans serveur (identique à Jarvis) : la clé est stockée dans <code>localStorage</code> sur cet appareil uniquement.
+              </div>
             </div>
 
             <div id="settingsRelayFields" class="space-y-3">
@@ -2382,8 +2411,12 @@ RÈGLES MÉTIER & SÉCURITÉ :
         const branchEl = document.getElementById('settingsDefaultBranch');
 
         const gemBadgeEl = document.getElementById('settingsGeminiBadge');
+        const modeDirectBtn = document.getElementById('btnSettingsModeDirect');
         const modeRelayBtn = document.getElementById('btnSettingsModeRelay');
         const modeServerBtn = document.getElementById('btnSettingsModeServer');
+        const directFieldsEl = document.getElementById('settingsDirectFields');
+        const geminiApiKeyEl = document.getElementById('settingsGeminiApiKey');
+        const toggleGeminiKeyBtn = document.getElementById('btnToggleSettingsGeminiApiKey');
         const relayFieldsEl = document.getElementById('settingsRelayFields');
         const serverNoticeEl = document.getElementById('settingsServerNotice');
         const relayUrlEl = document.getElementById('settingsRelayUrl');
@@ -2441,7 +2474,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
           }
 
           const rawMode = parsed ? src.geminiMode : legacyGemini.mode;
-          const geminiMode = rawMode === 'server' ? 'server' : 'relay';
+          const geminiMode = rawMode === 'direct' ? 'direct' : (rawMode === 'server' ? 'server' : 'relay');
           const geminiModel = asStr(src.geminiModel).trim() || asStr(src.model).trim() || asStr(legacyGemini.model).trim() || DEFAULT_MODEL;
 
           return {
@@ -2450,6 +2483,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
             defaultRepo,
             defaultBranch: asStr(parsed ? src.defaultBranch : legacyBranch).trim(),
             geminiMode,
+            geminiApiKey: asStr(parsed ? src.geminiApiKey : legacyGemini.geminiApiKey).trim(),
             relayUrl: asStr(parsed ? src.relayUrl : (legacyGemini.relayUrl || localStorage.getItem('hermes_relay_url'))).trim(),
             relayToken: asStr(parsed ? src.relayToken : (legacyGemini.relayToken || localStorage.getItem('hermes_relay_token'))).trim(),
             geminiModel,
@@ -2461,13 +2495,17 @@ RÈGLES MÉTIER & SÉCURITÉ :
         }
 
         function setModeUI(mode) {
-          currentMode = mode === 'server' ? 'server' : 'relay';
+          currentMode = mode === 'direct' ? 'direct' : (mode === 'server' ? 'server' : 'relay');
+          const isDirect = currentMode === 'direct';
           const isRelay = currentMode === 'relay';
+          const isServer = currentMode === 'server';
+          modeDirectBtn.className = isDirect ? activeModeCls : idleModeCls;
           modeRelayBtn.className = isRelay ? activeModeCls : idleModeCls;
-          modeServerBtn.className = isRelay ? idleModeCls : activeModeCls;
-          gemBadgeEl.textContent = isRelay ? 'Mode relais' : 'Mode proxy serveur';
+          modeServerBtn.className = isServer ? activeModeCls : idleModeCls;
+          gemBadgeEl.textContent = isDirect ? 'Mode clé directe' : (isRelay ? 'Mode relais' : 'Mode proxy serveur');
+          directFieldsEl.classList.toggle('hidden', !isDirect);
           relayFieldsEl.classList.toggle('hidden', !isRelay);
-          serverNoticeEl.classList.toggle('hidden', isRelay);
+          serverNoticeEl.classList.toggle('hidden', !isServer);
         }
 
         function updateGhBadge() {
@@ -2487,6 +2525,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
           ownerEl.value = s.defaultOwner;
           repoEl.value = s.defaultRepo;
           branchEl.value = s.defaultBranch;
+          geminiApiKeyEl.value = s.geminiApiKey;
           relayUrlEl.value = s.relayUrl;
           relayTokenEl.value = s.relayToken;
           modelEl.value = s.geminiModel;
@@ -2516,6 +2555,16 @@ RÈGLES MÉTIER & SÉCURITÉ :
           clearBanners();
         });
 
+        toggleGeminiKeyBtn.addEventListener('click', () => {
+          const show = geminiApiKeyEl.type === 'password';
+          geminiApiKeyEl.type = show ? 'text' : 'password';
+          toggleGeminiKeyBtn.textContent = show ? 'Masquer' : 'Afficher';
+        });
+
+        modeDirectBtn.addEventListener('click', () => {
+          setModeUI('direct');
+          clearBanners();
+        });
         modeRelayBtn.addEventListener('click', () => {
           setModeUI('relay');
           clearBanners();
@@ -2566,6 +2615,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
             defaultRepo: repoEl.value.trim(),
             defaultBranch: branchEl.value.trim(),
             geminiMode: currentMode,
+            geminiApiKey: geminiApiKeyEl.value.trim(),
             relayUrl,
             relayToken: relayTokenEl.value.trim(),
             geminiModel,
@@ -2589,6 +2639,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
           }
           localStorage.setItem(GEMINI_KEY, JSON.stringify({
             mode: saved.geminiMode,
+            geminiApiKey: saved.geminiApiKey,
             relayUrl: saved.relayUrl,
             relayToken: saved.relayToken,
             model: saved.geminiModel,
@@ -2629,7 +2680,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
   <script type="module">
     import { buildGeminiContextPayload } from './src/services/githubContextLoader.js?v=3';
     import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from './src/services/repoSnapshotLoader.js?v=3';
-    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from './src/services/geminiPatchClient.js?v=3';
+    import { requestGeminiChat, requestGeminiPatch, requestDirectGeminiPatch, requestServerGeminiPatch } from './src/services/geminiPatchClient.js?v=4';
     import { readHermesSettings, composeSystemPrompt } from './src/services/hermesSettings.js?v=3';
     import { mountPatchPreviewPanel } from './src/components/PatchPreviewPanel.js?v=3';
 
@@ -2962,6 +3013,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
       try {
         const res = await requestGeminiChat({
           mode: settings.geminiMode,
+          apiKey: settings.geminiApiKey,
           relayUrl: settings.relayUrl,
           relayToken: settings.relayToken,
           model: settings.geminiModel || settings.model,
@@ -3004,21 +3056,29 @@ RÈGLES MÉTIER & SÉCURITÉ :
       setBusy(true);
       proposePatchBtn.textContent = 'Génération du patch...';
       try {
-        const res = settings.geminiMode === 'relay'
-          ? await requestGeminiPatch({
-              relayUrl: settings.relayUrl,
-              relayToken: settings.relayToken,
+        const res = settings.geminiMode === 'direct'
+          ? await requestDirectGeminiPatch({
+              apiKey: settings.geminiApiKey,
               contextPayload,
               baseShaMap,
               model: settings.geminiModel || settings.model,
               systemPrompt,
             })
-          : await requestServerGeminiPatch({
-              contextPayload,
-              baseShaMap,
-              model: settings.geminiModel || settings.model,
-              systemPrompt,
-            });
+          : settings.geminiMode === 'relay'
+            ? await requestGeminiPatch({
+                relayUrl: settings.relayUrl,
+                relayToken: settings.relayToken,
+                contextPayload,
+                baseShaMap,
+                model: settings.geminiModel || settings.model,
+                systemPrompt,
+              })
+            : await requestServerGeminiPatch({
+                contextPayload,
+                baseShaMap,
+                model: settings.geminiModel || settings.model,
+                systemPrompt,
+              });
         if (!res.ok) {
           const joined = res.errors.join('\n');
           showAtelierError(joined, /Paramètres|non configurée|manquant|401|403|503/i.test(joined));
