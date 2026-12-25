@@ -151,6 +151,72 @@ export async function _disabledServerGeminiPatch({
   return { ok: true, patch: data.patch, errors: [], rawText: data.rawText || '' };
 }
 
+function readLocalGeminiConfig() {
+  try {
+    const g = JSON.parse(localStorage.getItem('hermes_gemini_config_v1') || '{}');
+    const s = JSON.parse(localStorage.getItem('hermes_settings_v1') || '{}');
+    const apiKey = String(g.geminiApiKey || g.apiKey || s.geminiApiKey || s.apiKey || '').trim();
+    const model = String(g.model || s.geminiModel || s.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+    return { apiKey, model };
+  } catch {
+    return { apiKey: '', model: DEFAULT_MODEL };
+  }
+}
+
+export async function requestDirectGeminiPatch({
+  apiKey = '',
+  userIntent = '',
+  contextPayload = '',
+  baseShaMap = {},
+  model = DEFAULT_MODEL,
+  systemPrompt = HERMES_SYSTEM_PROMPT,
+} = {}) {
+  const local = readLocalGeminiConfig();
+  const key = String(apiKey || local.apiKey || '').trim();
+  if (!key) {
+    return { ok: false, patch: null, errors: ['Clé API Gemini manquante dans Paramètres.'], rawText: '' };
+  }
+  const userPrompt = buildUserPrompt(userIntent, contextPayload);
+  if (!userPrompt) {
+    return { ok: false, patch: null, errors: ['Fournissez userIntent ou contextPayload.'], rawText: '' };
+  }
+  const selectedModel = String(model || local.model || DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(selectedModel)}:generateContent?key=${encodeURIComponent(key)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt?.trim() || HERMES_SYSTEM_PROMPT }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            responseMimeType: 'application/json',
+            responseSchema: GEMINI_RESPONSE_SCHEMA,
+          },
+        }),
+      },
+    );
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      return { ok: false, patch: null, errors: [data?.error?.message || `Erreur Gemini (HTTP ${response.status}).`], rawText: '' };
+    }
+    const rawText = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
+    let parsed;
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (err) {
+      return { ok: false, patch: null, errors: [`JSON Gemini invalide : ${err instanceof Error ? err.message : String(err)}`], rawText };
+    }
+    const validation = validatePatchPayload(parsed, baseShaMap);
+    return validation.valid
+      ? { ok: true, patch: validation.normalized, errors: [], rawText }
+      : { ok: false, patch: null, errors: validation.errors, rawText };
+  } catch (err) {
+    return { ok: false, patch: null, errors: [`Échec réseau Gemini : ${err instanceof Error ? err.message : String(err)}`], rawText: '' };
+  }
+}
+
 export async function requestServerGeminiPatch(opts = {}) { return requestDirectGeminiPatch(opts); }
 export async function requestGeminiChat({
   mode = 'relay',
@@ -213,21 +279,32 @@ export async function requestGeminiChat({
     }
   }
 
+  const local = readLocalGeminiConfig();
+  const apiKey = local.apiKey;
+  if (!apiKey) {
+    return { ok: false, text: '', error: 'Clé API Gemini manquante dans Paramètres.' };
+  }
+  const directModel = selectedModel || local.model;
   try {
-    const response = await fetch('/api/gemini/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        systemPrompt: cleanSystemPrompt,
-        messages: validMessages,
-        model: selectedModel,
-      }),
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(directModel)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...(cleanSystemPrompt ? { systemInstruction: { parts: [{ text: cleanSystemPrompt }] } } : {}),
+          contents: validMessages.map((m) => ({
+            role: m.role === 'model' ? 'model' : 'user',
+            parts: [{ text: m.text }],
+          })),
+        }),
+      },
+    );
     const data = await response.json().catch(() => null);
-    if (!response.ok || !data?.ok) {
-      return { ok: false, text: '', error: data?.error || `Erreur serveur (HTTP ${response.status}).` };
+    if (!response.ok) {
+      return { ok: false, text: '', error: data?.error?.message || `Erreur Gemini (HTTP ${response.status}).` };
     }
-    const text = String(data.text || '').trim();
+    const text = (data?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('').trim();
     return text
       ? { ok: true, text, error: null }
       : { ok: false, text: '', error: 'Réponse Gemini vide.' };
@@ -235,7 +312,7 @@ export async function requestGeminiChat({
     return {
       ok: false,
       text: '',
-      error: `Échec réseau vers le serveur : ${err instanceof Error ? err.message : String(err)}`,
+      error: `Échec réseau Gemini : ${err instanceof Error ? err.message : String(err)}`,
     };
   }
 }
