@@ -103,7 +103,7 @@ export async function requestGeminiPatch({
     : { ok: false, patch: null, errors: validation.errors, rawText };
 }
 
-export async function requestServerGeminiPatch({
+export async function _disabledServerGeminiPatch({
   userIntent = '',
   contextPayload = '',
   baseShaMap = {},
@@ -151,6 +151,7 @@ export async function requestServerGeminiPatch({
   return { ok: true, patch: data.patch, errors: [], rawText: data.rawText || '' };
 }
 
+export async function requestServerGeminiPatch(opts = {}) { return requestDirectGeminiPatch(opts); }
 export async function requestGeminiChat({
   mode = 'relay',
   relayUrl = '',
