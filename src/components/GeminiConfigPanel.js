@@ -1,5 +1,5 @@
 /**
- * Formulaire de configuration Gemini (relais Apps Script ou proxy serveur /api/gemini/patch).
+ * Formulaire de configuration Gemini (clé API directe en local).
  * Composant DOM ESM pur aligné sur le thème Tailwind existant d'Hermès.
  */
 
@@ -16,19 +16,11 @@ function createEl(tag, className = '', text = null) {
   return node;
 }
 
-/**
- * Monte le panneau de configuration Gemini dans container.
- *
- * @param {HTMLElement} container
- * @param {{
- *   onSave?: (config: { mode: 'relay' | 'server', relayUrl: string, relayToken: string, model: string }) => void,
- * }} [options]
- */
 export function mountGeminiConfigPanel(container, options = {}) {
   let draft = readHermesGeminiConfig();
   let savedMessage = '';
   let errorMessage = '';
-  let showRelayToken = false; let showApiKey = false;
+  let showApiKey = false;
 
   function render() {
     container.innerHTML = '';
@@ -39,26 +31,18 @@ export function mountGeminiConfigPanel(container, options = {}) {
       savedMessage = '';
       errorMessage = '';
 
-      if (draft.mode === 'relay') {
-        if (draft.relayUrl.trim()) {
-          try {
-            const parsedUrl = new URL(draft.relayUrl.trim());
-            if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
-              errorMessage = 'L’URL du relais doit commencer par https:// ou http://.';
-              render();
-              return;
-            }
-          } catch {
-            errorMessage = 'L’URL du relais Apps Script est invalide.';
-            render();
-            return;
-          }
-        }
-      }
-
-      draft.mode = 'direct'; const saved = saveHermesGeminiConfig({ ...draft, mode: 'direct' });
+      const key = String(draft.geminiApiKey || draft.apiKey || '').trim();
+      const model = String(draft.model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+      const saved = saveHermesGeminiConfig({
+        ...draft,
+        mode: 'direct',
+        geminiMode: 'direct',
+        geminiApiKey: key,
+        apiKey: key,
+        model,
+      });
       draft = { ...saved };
-      savedMessage = `Configuration enregistrée (${saved.mode === 'relay' ? 'relais Apps Script' : 'proxy serveur'}).`;
+      savedMessage = 'Clé API Gemini enregistrée en local.';
       if (typeof options.onSave === 'function') {
         options.onSave(saved);
       }
@@ -71,112 +55,47 @@ export function mountGeminiConfigPanel(container, options = {}) {
     head.appendChild(
       createEl(
         'span',
-        'text-[10px] font-mono text-indigo-300 bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 rounded-full',
-        draft.mode === 'relay' ? 'Mode relais' : 'Mode serveur',
+        'text-[10px] font-mono text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full',
+        'Mode direct',
       ),
     );
     form.appendChild(head);
 
-    // Sélecteur de mode
-    const modeGrid = createEl('div', 'grid grid-cols-2 gap-2');
-    const relayModeBtn = createEl(
-      'button',
-      draft.mode === 'relay'
-        ? 'px-3 py-2 rounded-lg text-xs font-semibold border border-indigo-400 bg-indigo-500/20 text-white transition'
-        : 'px-3 py-2 rounded-lg text-xs font-medium border border-gh-border bg-gh-canvas text-gh-muted hover:text-white transition',
-      'Relais Apps Script (recommandé)',
+    // Champ unique : clé API Gemini
+    const keyWrap = createEl('div', 'space-y-1');
+    const keyLabel = createEl('label', 'block text-[11px] font-medium text-gh-muted', 'Clé API Gemini');
+    keyLabel.htmlFor = 'geminiCfgApiKey';
+    const keyRow = createEl('div', 'relative flex items-center');
+    const keyInput = createEl(
+      'input',
+      'w-full bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 pr-16 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60',
     );
-    relayModeBtn.type = 'button';
-    relayModeBtn.addEventListener('click', () => {
-      draft.mode = 'relay';
+    keyInput.id = 'geminiCfgApiKey';
+    keyInput.type = showApiKey ? 'text' : 'password';
+    keyInput.autocomplete = 'off';
+    keyInput.spellcheck = false;
+    keyInput.placeholder = 'AIza...';
+    keyInput.value = draft.geminiApiKey || draft.apiKey || '';
+    keyInput.addEventListener('input', () => {
+      draft.geminiApiKey = keyInput.value;
+      draft.apiKey = keyInput.value;
       savedMessage = '';
-      errorMessage = '';
+    });
+
+    const toggleBtn = createEl(
+      'button',
+      'absolute right-2 text-[10px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded',
+      showApiKey ? 'Masquer' : 'Afficher',
+    );
+    toggleBtn.type = 'button';
+    toggleBtn.addEventListener('click', () => {
+      showApiKey = !showApiKey;
       render();
     });
 
-    const serverModeBtn = createEl(
-      'button',
-      draft.mode === 'server'
-        ? 'px-3 py-2 rounded-lg text-xs font-semibold border border-indigo-400 bg-indigo-500/20 text-white transition'
-        : 'px-3 py-2 rounded-lg text-xs font-medium border border-gh-border bg-gh-canvas text-gh-muted hover:text-white transition',
-      'Proxy serveur (/api)',
-    );
-    serverModeBtn.type = 'button';
-    serverModeBtn.addEventListener('click', () => {
-      draft.mode = 'server';
-      savedMessage = '';
-      errorMessage = '';
-      render();
-    });
-
-    modeGrid.appendChild(relayModeBtn);
-    modeGrid.appendChild(serverModeBtn);
-    form.appendChild(modeGrid);
-
-    // Champs conditionnels selon le mode
-    if (draft.mode === 'relay') {
-      const urlWrap = createEl('div', 'space-y-1');
-      const urlLabel = createEl('label', 'block text-[11px] font-medium text-gh-muted', 'URL du relais Apps Script (relayUrl)');
-      urlLabel.htmlFor = 'geminiCfgRelayUrl';
-      const urlInput = createEl(
-        'input',
-        'w-full bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60',
-      );
-      urlInput.id = 'geminiCfgRelayUrl';
-      urlInput.type = 'url';
-      urlInput.autocomplete = 'off';
-      urlInput.placeholder = 'https://script.google.com/macros/s/.../exec';
-      urlInput.value = draft.relayUrl;
-      urlInput.addEventListener('input', () => {
-        draft.relayUrl = urlInput.value;
-        savedMessage = '';
-      });
-      urlWrap.appendChild(urlLabel);
-      urlWrap.appendChild(urlInput);
-      form.appendChild(urlWrap);
-
-      const tokWrap = createEl('div', 'space-y-1');
-      const tokLabel = createEl('label', 'block text-[11px] font-medium text-gh-muted', 'Token partagé du relais (HERMES_RELAY_TOKEN)');
-      tokLabel.htmlFor = 'geminiCfgRelayToken';
-      const tokRow = createEl('div', 'relative flex items-center');
-      const tokInput = createEl(
-        'input',
-        'w-full bg-gh-canvas border border-gh-border rounded-lg px-3 py-2 pr-16 text-xs font-mono text-gh-text placeholder:text-gh-muted/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/60',
-      );
-      tokInput.id = 'geminiCfgRelayToken';
-      tokInput.type = showRelayToken ? 'text' : 'password';
-      tokInput.autocomplete = 'off';
-      tokInput.placeholder = 'Token défini dans Apps Script';
-      tokInput.value = draft.relayToken;
-      tokInput.addEventListener('input', () => {
-        draft.relayToken = tokInput.value;
-        savedMessage = '';
-      });
-
-      const toggleBtn = createEl(
-        'button',
-        'absolute right-2 text-[10px] font-medium text-gh-muted hover:text-white px-1.5 py-0.5 rounded',
-        showRelayToken ? 'Masquer' : 'Afficher',
-      );
-      toggleBtn.type = 'button';
-      toggleBtn.addEventListener('click', () => {
-        showRelayToken = !showRelayToken;
-        render();
-      });
-
-      tokRow.appendChild(tokInput);
-      tokRow.appendChild(toggleBtn);
-      tokWrap.appendChild(tokLabel);
-      tokWrap.appendChild(tokRow);
-      form.appendChild(tokWrap);
-    } else {
-      const info = createEl(
-        'div',
-        'rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100 leading-relaxed',
-        'Clé API Gemini directe (stockée en local dans le navigateur, sans proxy /api).',
-      );
-      form.appendChild(info);
-    }
+    keyRow.append(keyInput, toggleBtn);
+    keyWrap.append(keyLabel, keyRow);
+    form.appendChild(keyWrap);
 
     // Champ modèle
     const modelWrap = createEl('div', 'space-y-1');
@@ -190,7 +109,7 @@ export function mountGeminiConfigPanel(container, options = {}) {
     modelInput.type = 'text';
     modelInput.autocomplete = 'off';
     modelInput.placeholder = DEFAULT_GEMINI_MODEL;
-    modelInput.value = draft.model;
+    modelInput.value = draft.model || DEFAULT_GEMINI_MODEL;
     modelInput.addEventListener('input', () => {
       draft.model = modelInput.value;
       savedMessage = '';
@@ -198,6 +117,14 @@ export function mountGeminiConfigPanel(container, options = {}) {
     modelWrap.appendChild(modelLabel);
     modelWrap.appendChild(modelInput);
     form.appendChild(modelWrap);
+
+    form.appendChild(
+      createEl(
+        'p',
+        'text-[11px] text-gh-muted',
+        'Stockée uniquement en local dans le navigateur (sans relais ni proxy /api).',
+      ),
+    );
 
     if (errorMessage) {
       form.appendChild(
