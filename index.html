@@ -2565,7 +2565,7 @@ RÈGLES MÉTIER & SÉCURITÉ :
             defaultOwner: ownerEl.value.trim(),
             defaultRepo: repoEl.value.trim(),
             defaultBranch: branchEl.value.trim(),
-            geminiMode: currentMode,
+            geminiApiKey: (document.getElementById('settingsGeminiApiKey')?.value || '').trim(), geminiMode: 'direct', _prevGeminiMode: currentMode,
             relayUrl,
             relayToken: relayTokenEl.value.trim(),
             geminiModel,
