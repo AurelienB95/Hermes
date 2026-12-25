@@ -1,5 +1,5 @@
 /**
- * Persistance locale de la configuration Gemini pour Hermès (sans clé API Gemini côté navigateur).
+ * Persistance locale de la configuration Gemini pour Hermès (clé API directe supportée).
  * Stockée dans localStorage sous la clé "hermes_gemini_config_v1".
  */
 
@@ -8,7 +8,7 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-helium';
 
 const LEGACY_RELAY_URL_KEY = 'hermes_relay_url';
 const LEGACY_RELAY_TOKEN_KEY = 'hermes_relay_token';
-const VALID_MODES = new Set(['relay', 'server']);
+const VALID_MODES = new Set(['direct', 'relay', 'server']);
 
 function getStorage() {
   try {
@@ -20,32 +20,27 @@ function getStorage() {
 
 function normalizeConfig(raw) {
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  const mode = VALID_MODES.has(obj.mode) ? obj.mode : 'relay';
+  const mode = VALID_MODES.has(obj.mode) ? obj.mode : 'direct';
   const relayUrl = typeof obj.relayUrl === 'string' ? obj.relayUrl.trim() : '';
   const relayToken = typeof obj.relayToken === 'string' ? obj.relayToken.trim() : '';
+  const rawKey = typeof obj.geminiApiKey === 'string'
+    ? obj.geminiApiKey
+    : (typeof obj.apiKey === 'string' ? obj.apiKey : '');
+  const geminiApiKey = rawKey.trim();
   const model = typeof obj.model === 'string' && obj.model.trim()
     ? obj.model.trim()
     : DEFAULT_GEMINI_MODEL;
 
   return {
     mode,
+    geminiApiKey,
+    apiKey: geminiApiKey,
     relayUrl,
     relayToken,
     model,
   };
 }
 
-/**
- * Lit et normalise la configuration Gemini depuis localStorage.
- * Toute éventuelle clé API Gemini héritée est volontairement ignorée et non conservée.
- *
- * @returns {{
- *   mode: 'relay' | 'server',
- *   relayUrl: string,
- *   relayToken: string,
- *   model: string,
- * }}
- */
 export function readHermesGeminiConfig() {
   const storage = getStorage();
   if (!storage) {
@@ -63,33 +58,20 @@ export function readHermesGeminiConfig() {
   }
 
   return normalizeConfig({
-    mode: 'relay',
+    mode: 'direct',
     relayUrl: storage.getItem(LEGACY_RELAY_URL_KEY) || '',
     relayToken: storage.getItem(LEGACY_RELAY_TOKEN_KEY) || '',
     model: DEFAULT_GEMINI_MODEL,
   });
 }
 
-/**
- * Sauvegarde la configuration Gemini dans localStorage sous hermes_gemini_config_v1.
- *
- * @param {{
- *   mode?: 'relay' | 'server',
- *   relayUrl?: string,
- *   relayToken?: string,
- *   model?: string,
- * }} nextConfig
- * @returns {{
- *   mode: 'relay' | 'server',
- *   relayUrl: string,
- *   relayToken: string,
- *   model: string,
- * }}
- */
 export function saveHermesGeminiConfig(nextConfig = {}) {
   const current = readHermesGeminiConfig();
+  const nextKey = nextConfig.geminiApiKey ?? nextConfig.apiKey ?? current.geminiApiKey;
   const merged = normalizeConfig({
     mode: nextConfig.mode ?? current.mode,
+    geminiApiKey: nextKey,
+    apiKey: nextKey,
     relayUrl: nextConfig.relayUrl ?? current.relayUrl,
     relayToken: nextConfig.relayToken ?? current.relayToken,
     model: nextConfig.model ?? current.model,
@@ -98,7 +80,6 @@ export function saveHermesGeminiConfig(nextConfig = {}) {
   const storage = getStorage();
   if (storage) {
     storage.setItem(HERMES_GEMINI_CONFIG_KEY, JSON.stringify(merged));
-    // Synchronise les anciennes clés de relais pour compatibilité
     storage.setItem(LEGACY_RELAY_URL_KEY, merged.relayUrl);
     storage.setItem(LEGACY_RELAY_TOKEN_KEY, merged.relayToken);
   }
@@ -106,9 +87,6 @@ export function saveHermesGeminiConfig(nextConfig = {}) {
   return merged;
 }
 
-/**
- * Efface la configuration Gemini stockée localement.
- */
 export function clearHermesGeminiConfig() {
   const storage = getStorage();
   if (storage) {
