@@ -28,7 +28,7 @@ export function mountGeminiConfigPanel(container, options = {}) {
   let draft = readHermesGeminiConfig();
   let savedMessage = '';
   let errorMessage = '';
-  let showRelayToken = false;
+  let showRelayToken = false; let showApiKey = false;
 
   function render() {
     container.innerHTML = '';
@@ -56,7 +56,7 @@ export function mountGeminiConfigPanel(container, options = {}) {
         }
       }
 
-      const saved = saveHermesGeminiConfig(draft);
+      draft.mode = 'direct'; const saved = saveHermesGeminiConfig({ ...draft, mode: 'direct' });
       draft = { ...saved };
       savedMessage = `Configuration enregistrée (${saved.mode === 'relay' ? 'relais Apps Script' : 'proxy serveur'}).`;
       if (typeof options.onSave === 'function') {
@@ -173,7 +173,7 @@ export function mountGeminiConfigPanel(container, options = {}) {
       const info = createEl(
         'div',
         'rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-100 leading-relaxed',
-        'Les appels passent par la route serveur POST /api/gemini/patch. Votre clé API est gérée côté serveur via les secrets d’environnement (aucune clé n’est saisie ni stockée dans le navigateur).',
+        'Clé API Gemini directe (stockée en local dans le navigateur, sans proxy /api).',
       );
       form.appendChild(info);
     }
