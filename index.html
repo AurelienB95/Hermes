@@ -2627,11 +2627,12 @@ RÈGLES MÉTIER & SÉCURITÉ :
 
   <!-- Câblage modulaire : Atelier (Snapshot + Chat + Patch atomique) -->
   <script type="module">
-    import { buildGeminiContextPayload } from './src/services/githubContextLoader.js?v=5';
-    import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from './src/services/repoSnapshotLoader.js?v=5';
-    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from './src/services/geminiPatchClient.js?v=5';
-    import { readHermesSettings, composeSystemPrompt } from './src/services/hermesSettings.js?v=5';
-    import { mountPatchPreviewPanel } from './src/components/PatchPreviewPanel.js?v=5';
+    import { buildGeminiContextPayload } from './src/services/githubContextLoader.js?v=6';
+    import { fetchRepoSnapshot, readSnapshotCache, clearSnapshotCache } from './src/services/repoSnapshotLoader.js?v=6';
+    import { requestGeminiChat, requestGeminiPatch, requestServerGeminiPatch } from './src/services/geminiPatchClient.js?v=6';
+    import { readHermesSettings, composeSystemPrompt } from './src/services/hermesSettings.js?v=6';
+    import { mountPatchPreviewPanel } from './src/components/PatchPreviewPanel.js?v=6';
+    import { fetchRepoTree, formatRepoTreeForPrompt, clearRepoTreeCache } from './src/services/githubRepoTree.js?v=6';
 
     const bridge = window.__hermesBridge;
     const atelierState = {
@@ -2909,12 +2910,33 @@ RÈGLES MÉTIER & SÉCURITÉ :
 
     clearCacheBtn.addEventListener('click', () => {
       clearSnapshotCache();
+      clearRepoTreeCache();
       atelierState.snapshot = null;
       previewPanel.clear();
       updateCacheStats();
       showAtelierError('');
-      bridge?.notify?.('Cache de contexte vidé.', 'info');
+      bridge?.notify?.('Cache de contexte et d’arborescence vidé.', 'info');
     });
+
+    const TREE_INTENT_RE = /\b(arborescence|tree|fichiers?|structure|dossiers?|o[uù]\s+est)\b/i;
+    async function resolveTreeContextIfNeeded(promptText) {
+      if (!TREE_INTENT_RE.test(String(promptText || ''))) return '';
+      const token = bridge?.getToken?.() || '';
+      const selected = bridge?.getSelectedRepo?.();
+      const repoInfo = atelierState.snapshot?.repo || selected;
+      if (!repoInfo?.owner || !repoInfo?.name) return '';
+      try {
+        const treeData = await fetchRepoTree({
+          token,
+          owner: repoInfo.owner,
+          repo: repoInfo.name,
+          branch: repoInfo.branch || 'main',
+        });
+        return formatRepoTreeForPrompt(treeData);
+      } catch (err) {
+        return `# Arborescence GitHub indisponible : ${err?.message || String(err)}`;
+      }
+    }
 
     resetChatBtn.addEventListener('click', () => {
       atelierState.messages = [];
@@ -2939,17 +2961,22 @@ RÈGLES MÉTIER & SÉCURITÉ :
       chatInputEl.value = '';
       renderChat();
 
+      const treeBlock = await resolveTreeContextIfNeeded(text);
       const outbound = atelierState.messages.map((m, idx) => {
+        const isLast = idx === atelierState.messages.length - 1;
+        let payloadText = m.text;
         if (idx === 0 && isFirstTurn && atelierState.snapshot) {
-          const contextBlock = buildGeminiContextPayload({
+          payloadText = buildGeminiContextPayload({
             repo: atelierState.snapshot.repo,
             branch: atelierState.snapshot.repo.branch,
-            userIntent: m.text,
+            userIntent: payloadText,
             files: atelierState.snapshot.files,
           });
-          return { role: 'user', text: contextBlock };
         }
-        return m;
+        if (isLast && treeBlock) {
+          payloadText = `${treeBlock}\n\n${payloadText}`;
+        }
+        return payloadText === m.text ? m : { role: m.role, text: payloadText };
       });
 
       const systemPrompt = composeSystemPrompt(
